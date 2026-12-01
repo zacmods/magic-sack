@@ -1,0 +1,15 @@
+{
+	"item.magicsack.magic_sack": "Magic Sack",
+	"enchantment.magicsack.bottomless": "Bottomless",
+	"gui.magicsack.search": "Search...",
+	"gui.magicsack.sort.tooltip": "Sort: # = most first, A = by name",
+	"gui.magicsack.deposit_all": "Put Inventory in Sack",
+	"gui.magicsack.deposit_all.tooltip": "Moves everything from your main inventory into the sack. Your hotbar stays as it is.",
+	"gui.magicsack.items": "Items: %s",
+	"gui.magicsack.kinds": "Kinds: %s",
+	"gui.magicsack.space": "Space: %s / %s",
+	"gui.magicsack.bottomless": "Bottomless: no limit",
+	"gui.magicsack.stored": "In sack: %s",
+	"gui.magicsack.empty": "Your sack is empty",
+	"gui.magicsack.no_matches": "Nothing matches"
+}

@@ -1,0 +1,86 @@
+# Magic Sack
+
+A Fabric mod for **Minecraft 26.3** that turns a bundle into a doorway to your own personal stash.
+
+## How it works
+
+1. **Craft a Magic Sack:** put a **Bundle** (any colour) and an **Eye of Ender** anywhere in a crafting grid.
+2. **Right-click** the sack to open it. Your inventory is on the left. The sack is the purple panel on the right.
+3. Without the enchantment, the sack holds **27 stacks' worth** (1,728 "slots" of weight), like an ender chest:
+   a full stack of anything counts as 64, so 16-stack items like ender pearls count as 4 each, and
+   unstackable items like tools count as 64 each.
+4. Find a **Bottomless** enchanted book (rare: loot chests and librarian villagers, never the enchanting table)
+   and combine it with your sack in an **anvil**. Now there's no limit.
+
+The stash belongs to **you**, not to the sack, the same way an ender chest works:
+
+- Every Magic Sack you craft opens the same stash.
+- If you die or lose the sack, your items are safe. Craft another one.
+- Each player on a server has their own stash.
+
+## Controls (inside the sack screen)
+
+| Action | What it does |
+| --- | --- |
+| Shift-click an item in your inventory | Puts that stack in the sack |
+| Left-click the sack panel while holding an item | Puts the held stack in |
+| Right-click the sack panel while holding an item | Puts one in |
+| **Put Inventory in Sack** button | Moves your whole main inventory in (the hotbar is left alone) |
+| Left-click an item in the sack | Picks up a stack |
+| Right-click an item in the sack | Picks up half a stack |
+| Shift + left-click an item in the sack | Sends a stack straight to your inventory |
+| Type in the search box | Filters by name or item ID (for example `diamond` or `minecraft:`) |
+| Right-click the search box | Clears the search |
+| `#` / `A` button | Sort by amount or by name |
+| Mouse wheel over the sack | Scroll |
+
+Counts above 999 are shortened on the slot (1.2k, 3.4M ...). Hover for the exact number.
+
+## Limits
+
+- Up to about **9.2 quintillion** of each kind of item.
+- No cap on the number of different kinds.
+- Items that differ (a damaged sword, a renamed item, an enchanted book) each get their own entry.
+- **Shulker boxes and bundles can only go in while empty**, so storage can't be nested inside storage.
+- Magic Sacks can't go inside a Magic Sack.
+
+## Building the mod with GitHub (free, nothing to install)
+
+GitHub can compile the mod for you on its own computers.
+
+1. Make a free account at <https://github.com> if you don't have one.
+2. Click **+** (top right) → **New repository**. Name it `magic-sack`, leave the other options alone,
+   and click **Create repository**.
+3. On the new repository page, click **uploading an existing file**. Unzip `magic-sack.zip`, open the
+   `magic-sack` folder, select **everything inside it**, and drag it onto the page. Click **Commit changes**.
+4. **Check the hidden folder came along.** The `.github` folder starts with a dot, so Mac and Windows
+   often hide it and leave it out. If you don't see a `.github` folder in the repository's file list:
+   - Click **Add file** → **Create new file**.
+   - Type the name `.github/workflows/build.yml` (the slashes make the folders).
+   - Paste in the contents of `.github/workflows/build.yml` from the zip (open it with any text editor).
+   - Click **Commit changes**.
+5. Open the **Actions** tab. A run called **Build Magic Sack** starts on its own (or click it, then
+   **Run workflow**). It takes about 3–5 minutes.
+6. When it has a green tick, click the run. Under **Artifacts**, download **magic-sack-mod**. It's a zip
+   containing `magic-sack-fabric-1.0.0+26.3.jar`.
+
+If the run fails (red X), click into it, open the **Build the mod** step, and copy the error lines.
+Paste them to Claude and it will fix the code.
+
+## Installing in the Modrinth App
+
+1. Make (or open) a profile for **Minecraft 26.3** with the **Fabric** loader.
+2. In the profile's **Content** tab, search for and install **Fabric API**. The mod needs it.
+3. Add `magic-sack-fabric-1.0.0+26.3.jar`: drag the file onto the profile's Content page, or use
+   the **⋯** menu → **Open folder** and drop it in the `mods` folder.
+4. Launch. Look for the Magic Sack in the **Tools & Utilities** creative tab, or craft one.
+
+For multiplayer, the server needs the mod and Fabric API too.
+
+## Changing things
+
+- **Starting capacity:** `BASE_CAPACITY` in `src/main/java/com/magicsack/SackStorage.java`.
+- **Recipe:** `src/main/resources/data/magicsack/recipe/magic_sack.json`.
+- **Where Bottomless books appear:** the files in `src/main/resources/data/minecraft/tags/enchantment/`.
+  Add `"magicsack:bottomless"` to `in_enchanting_table.json` to make it appear on enchanting tables too.
+- **Name/author shown in the mod list:** `src/main/resources/fabric.mod.json`.
