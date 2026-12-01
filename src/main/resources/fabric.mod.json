@@ -1,0 +1,25 @@
+{
+	"schemaVersion": 1,
+	"id": "magicsack",
+	"version": "${version}",
+	"name": "Magic Sack",
+	"description": "A bundle bound to your own personal stash. Craft a bundle with an Eye of Ender to get a Magic Sack, then enchant it with Bottomless to store an unlimited amount of everything you own.",
+	"authors": [],
+	"license": "MIT",
+	"icon": "assets/magicsack/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.magicsack.MagicSack"
+		],
+		"client": [
+			"com.magicsack.client.MagicSackClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.0",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

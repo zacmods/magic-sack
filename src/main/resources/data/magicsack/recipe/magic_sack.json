@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"#minecraft:bundles",
+		"minecraft:ender_eye"
+	],
+	"result": {
+		"id": "magicsack:magic_sack",
+		"count": 1
+	}
+}
