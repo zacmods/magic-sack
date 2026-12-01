@@ -5,6 +5,9 @@
 name: Build Magic Sack
 on: [push, pull_request, workflow_dispatch]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -27,3 +30,12 @@ jobs:
         with:
           name: magic-sack-mod
           path: build/libs/*.jar
+      - name: Publish the jar on the Releases page
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          TAG="v${VERSION//+/-mc}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Magic Sack $VERSION" --notes "Download the .jar below and add it to a Minecraft 26.3 Fabric profile in the Modrinth app. Fabric API is also required."
+          gh release upload "$TAG" build/libs/*.jar --clobber
