@@ -30,7 +30,7 @@ public class MagicSackItem extends Item {
 			serverPlayer.openMenu(new ExtendedMenuProvider<Integer>() {
 				@Override
 				public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player menuPlayer) {
-					return new SackMenu(containerId, inventory, sackSlot, menuPlayer.getAttachedOrCreate(MagicSack.STORAGE));
+					return new SackMenu(containerId, inventory, sackSlot, StashData.stashOf(serverPlayer));
 				}
 
 				@Override

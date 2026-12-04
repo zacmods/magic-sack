@@ -44,6 +44,16 @@ Counts above 999 are shortened on the slot (1.2k, 3.4M ...). Hover for the exact
 - **Shulker boxes and bundles can only go in while empty**, so storage can't be nested inside storage.
 - Magic Sacks can't go inside a Magic Sack.
 
+## Where stashes are saved
+
+Every player's stash is saved in the world's `data` folder, in its own Magic Sack file, not inside the
+player data. If you remove the mod, Minecraft leaves that file alone, so your stash isn't lost: install
+Magic Sack again and everything is back. (While the mod is removed, the stash can't be reached, and any
+Magic Sack items in inventories disappear. Craft a new sack after reinstalling.)
+
+Stashes from early test builds, which were saved inside the player data, are moved into the new file
+automatically the first time each player opens their sack.
+
 ## Building the mod with GitHub (free, nothing to install)
 
 GitHub can compile the mod for you on its own computers.
