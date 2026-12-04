@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * A player's stash: a list of "item -> how many". Counts are 64-bit, so each kind of
- * item can hold up to about 9.2 quintillion. Lives on the server only.
+ * item can hold up to about 9.2 quintillion. Lives on the server only, saved by {@link StashData}.
  */
 public final class SackStorage {
 	/** Without Bottomless: 27 stacks' worth, like an ender chest. */
@@ -51,6 +51,7 @@ public final class SackStorage {
 	private int nextId = 1;
 	private long revision = 0;
 	private long cachedWeight = -1;
+	private Runnable onChange; // tells the stash file it needs saving; not saved itself
 
 	public List<Entry> entries() {
 		return Collections.unmodifiableList(entries);
@@ -58,6 +59,18 @@ public final class SackStorage {
 
 	public Entry get(int id) {
 		return byId.get(id);
+	}
+
+	/** Called after every change, so the stash gets saved with the world. */
+	void setOnChange(Runnable onChange) {
+		this.onChange = onChange;
+	}
+
+	/** Adds everything from {@code other} (used to move an old-style stash over). Nothing is lost. */
+	void mergeFrom(SackStorage other) {
+		for (Entry e : other.entries) {
+			addLoaded(e.template, e.count);
+		}
 	}
 
 	/** Bumped on every change, so open screens know when to resync. */
@@ -172,6 +185,9 @@ public final class SackStorage {
 	private void changed() {
 		revision++;
 		cachedWeight = -1;
+		if (onChange != null) {
+			onChange.run();
+		}
 	}
 
 	private void addLoaded(ItemStack item, long count) {
