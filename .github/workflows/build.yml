@@ -37,5 +37,5 @@ jobs:
         run: |
           VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
           TAG="v${VERSION//+/-mc}"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Magic Sack $VERSION" --notes "Download the .jar below and add it to a Minecraft 26.3 Fabric profile in the Modrinth app. Fabric API is also required."
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Magic Sack $VERSION" --notes "Download the .jar below and put it in the mods folder of a Minecraft 26.3 Fabric profile. Fabric API is also required."
           gh release upload "$TAG" build/libs/*.jar --clobber
