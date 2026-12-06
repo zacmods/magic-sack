@@ -9,6 +9,9 @@ A Fabric mod for **Minecraft 26.3** that turns a bundle into a doorway to your o
 3. Without the enchantment, the sack holds **27 stacks' worth** (1,728 "slots" of weight), like an ender chest:
    a full stack of anything counts as 64, so 16-stack items like ender pearls count as 4 each, and
    unstackable items like tools count as 64 each.
+   **Shulker boxes and bundles count as whatever is inside them** (never less than 64). A full shulker
+   box of cobblestone counts as 1,728, the same as that cobblestone loose, so it fills a sack without
+   Bottomless on its own. Packing things into boxes doesn't make them take less room.
 4. Find a **Bottomless** enchanted book (rare: loot chests and librarian villagers, never the enchanting table)
    and combine it with your sack in an **anvil**. Now there's no limit.
 
@@ -17,6 +20,10 @@ The stash belongs to **you**, not to the sack, the same way an ender chest works
 - Every Magic Sack you craft opens the same stash.
 - If you die or lose the sack, your items are safe. Craft another one.
 - Each player on a server has their own stash.
+
+A new sack starts without Bottomless, so if your stash is bigger than 1,728 the sack shows
+**Over limit** in red. You can still take everything out, but nothing new goes in until the stash is
+back under the limit or you put Bottomless on the new sack.
 
 ## Controls (inside the sack screen)
 
@@ -34,14 +41,16 @@ The stash belongs to **you**, not to the sack, the same way an ender chest works
 | `#` / `A` button | Sort by amount or by name |
 | Mouse wheel over the sack | Scroll |
 
-Counts above 999 are shortened on the slot (1.2k, 3.4M ...). Hover for the exact number.
+Counts above 999 are shortened on the slot (1.2k, 3.4M ...). Hover for the exact number. On a sack without
+Bottomless, the tooltip also shows how much space each one takes.
 
 ## Limits
 
 - Up to about **9.2 quintillion** of each kind of item.
 - No cap on the number of different kinds.
 - Items that differ (a damaged sword, a renamed item, an enchanted book) each get their own entry.
-- **Shulker boxes and bundles can only go in while empty**, so storage can't be nested inside storage.
+- Shulker boxes and bundles can go in full or empty. Each full one gets its own entry (no two have quite
+  the same contents), and hovering over it shows what's inside, as usual.
 - Magic Sacks can't go inside a Magic Sack.
 
 ## Where stashes are saved
