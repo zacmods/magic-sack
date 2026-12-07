@@ -100,7 +100,7 @@ For multiplayer, the server needs the mod and Fabric API too.
 
 ## Changing things
 
-- **Starting capacity:** `BASE_CAPACITY` in `src/main/java/com/magicsack/SackStorage.java`.
+- **Starting capacity:** `BASE_CAPACITY` in `src/main/java/com/zacmods/magicsack/SackStorage.java`.
 - **Recipe:** `src/main/resources/data/magicsack/recipe/magic_sack.json`.
 - **Where Bottomless books appear:** the files in `src/main/resources/data/minecraft/tags/enchantment/`.
   Add `"magicsack:bottomless"` to `in_enchanting_table.json` to make it appear on enchanting tables too.
