@@ -1,4 +1,4 @@
-package com.magicsack.client;
+package com.zacmods.magicsack.client;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,9 +23,9 @@ import net.minecraft.world.item.TooltipFlag;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
-import com.magicsack.SackMenu;
-import com.magicsack.SackStorage;
-import com.magicsack.network.SackActionPayload;
+import com.zacmods.magicsack.SackMenu;
+import com.zacmods.magicsack.SackStorage;
+import com.zacmods.magicsack.network.SackActionPayload;
 
 /**
  * Your inventory on the left, the sack on the right: a scrollable, searchable grid of

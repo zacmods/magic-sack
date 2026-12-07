@@ -1,4 +1,4 @@
-package com.magicsack.network;
+package com.zacmods.magicsack.network;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -8,7 +8,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.item.ItemStack;
 
-import com.magicsack.MagicSack;
+import com.zacmods.magicsack.MagicSack;
 
 /**
  * Server to client: changes to the sack contents.
