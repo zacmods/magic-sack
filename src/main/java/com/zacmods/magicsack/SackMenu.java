@@ -1,4 +1,4 @@
-package com.magicsack;
+package com.zacmods.magicsack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import io.netty.buffer.Unpooled;
+
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -19,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import com.magicsack.network.SackSyncPayload;
+import com.zacmods.magicsack.network.SackSyncPayload;
 
 /**
  * The open sack: your normal inventory slots, plus the sack contents (which aren't
@@ -40,6 +43,8 @@ public class SackMenu extends AbstractContainerMenu {
 
 	/** Updates per packet when syncing; keeps each packet a sensible size. */
 	private static final int SYNC_CHUNK = 256;
+	/** Rough bytes per packet when syncing; far below the 16 MB limit the packet is registered with. */
+	private static final long SYNC_BYTES = 1024L * 1024L;
 
 	private final Inventory playerInventory;
 	private final int sackSlot;
@@ -257,9 +262,34 @@ public class SackMenu extends AbstractContainerMenu {
 			ServerPlayNetworking.send(player, new SackSyncPayload(reset, used, capacity, List.of()));
 			return;
 		}
-		for (int i = 0; i < updates.size(); i += SYNC_CHUNK) {
-			List<SackSyncPayload.Update> chunk = List.copyOf(updates.subList(i, Math.min(updates.size(), i + SYNC_CHUNK)));
-			ServerPlayNetworking.send(player, new SackSyncPayload(reset && i == 0, used, capacity, chunk));
+
+		// Split into packets by size as well as by count. A full shulker box carries everything
+		// inside it, so a few hundred heavy ones (written books, say) could otherwise go over the
+		// packet limit and disconnect the player.
+		RegistryFriendlyByteBuf scratch = new RegistryFriendlyByteBuf(Unpooled.buffer(), player.level().registryAccess());
+		try {
+			List<SackSyncPayload.Update> batch = new ArrayList<>();
+			long batchBytes = 0;
+			boolean first = true;
+			for (SackSyncPayload.Update update : updates) {
+				long size = 24; // id, count and framing
+				if (!update.stack().isEmpty()) {
+					scratch.clear();
+					ItemStack.OPTIONAL_STREAM_CODEC.encode(scratch, update.stack());
+					size += scratch.readableBytes();
+				}
+				if (!batch.isEmpty() && (batch.size() >= SYNC_CHUNK || batchBytes + size > SYNC_BYTES)) {
+					ServerPlayNetworking.send(player, new SackSyncPayload(reset && first, used, capacity, List.copyOf(batch)));
+					first = false;
+					batch.clear();
+					batchBytes = 0;
+				}
+				batch.add(update);
+				batchBytes += size;
+			}
+			ServerPlayNetworking.send(player, new SackSyncPayload(reset && first, used, capacity, List.copyOf(batch)));
+		} finally {
+			scratch.release();
 		}
 	}
 

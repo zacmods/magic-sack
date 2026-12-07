@@ -1,10 +1,10 @@
-package com.magicsack.network;
+package com.zacmods.magicsack.network;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-import com.magicsack.MagicSack;
+import com.zacmods.magicsack.MagicSack;
 
 /** Client to server: the player clicked something in the sack panel. See SackMenu.ACTION_*. */
 public record SackActionPayload(int action, int entryId) implements CustomPacketPayload {

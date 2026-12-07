@@ -1,4 +1,4 @@
-package com.magicsack.client;
+package com.zacmods.magicsack.client;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,8 +23,9 @@ import net.minecraft.world.item.TooltipFlag;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
-import com.magicsack.SackMenu;
-import com.magicsack.network.SackActionPayload;
+import com.zacmods.magicsack.SackMenu;
+import com.zacmods.magicsack.SackStorage;
+import com.zacmods.magicsack.network.SackActionPayload;
 
 /**
  * Your inventory on the left, the sack on the right: a scrollable, searchable grid of
@@ -264,8 +265,15 @@ public class SackScreen extends AbstractContainerScreen<SackMenu> {
 
 		if (menu.clientCapacity < 0) {
 			g.text(font, I18n.get("gui.magicsack.bottomless"), x + 8, y + 38, 0xFF7A2FC2, false);
+		} else if (isOverLimit()) {
+			// More is stored than this sack allows (a new sack without Bottomless, for example).
+			// Taking out still works; putting in waits until it's back under the limit.
+			g.text(font, I18n.get("gui.magicsack.over_limit", compact(menu.clientUsed), full(menu.clientCapacity)), x + 8, y + 38, 0xFFB02020, false);
+			int barX = x + 8;
+			int barY = y + 49;
+			g.fill(barX, barY, barX + INV_PANEL_W - 16, barY + 4, 0xFFC23B3B);
 		} else {
-			long used = Math.min(menu.clientUsed, menu.clientCapacity);
+			long used = menu.clientUsed;
 			g.text(font, I18n.get("gui.magicsack.space", full(used), full(menu.clientCapacity)), x + 8, y + 38, textColor, false);
 			int barX = x + 8;
 			int barY = y + 49;
@@ -285,8 +293,26 @@ public class SackScreen extends AbstractContainerScreen<SackMenu> {
 			TooltipFlag flag = minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL;
 			List<Component> lines = new ArrayList<>(hovered.stack.getTooltipLines(Item.TooltipContext.of(minecraft.level), minecraft.player, flag));
 			lines.add(Component.translatable("gui.magicsack.stored", full(hovered.count)).withColor(0xB98CFF));
+			if (menu.clientCapacity >= 0) {
+				// Shows why a tool or a full shulker box takes up so much of a limited sack.
+				long weight = SackStorage.unitWeight(hovered.stack);
+				if (weight > 1) {
+					lines.add(Component.translatable("gui.magicsack.weight", full(weight)).withColor(0x8E7BB0));
+				}
+			}
 			g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+		} else if (isOverLimit() && menu.getCarried().isEmpty()
+				&& mouseX >= leftPos + 8 && mouseX < leftPos + INV_PANEL_W - 8 && mouseY >= topPos + 37 && mouseY < topPos + 54) {
+			g.setComponentTooltipForNextFrame(font, List.of(
+					Component.translatable("gui.magicsack.over_limit.tooltip.1"),
+					Component.translatable("gui.magicsack.over_limit.tooltip.2").withColor(0xA0A0A0),
+					Component.translatable("gui.magicsack.over_limit.tooltip.3").withColor(0xA0A0A0),
+					Component.translatable("gui.magicsack.over_limit.tooltip.4").withColor(0xA0A0A0)), mouseX, mouseY);
 		}
+	}
+
+	private boolean isOverLimit() {
+		return menu.clientCapacity >= 0 && menu.clientUsed > menu.clientCapacity;
 	}
 
 	private static void drawPanel(GuiGraphicsExtractor g, int x, int y, int w, int h, int bg, int light, int dark) {

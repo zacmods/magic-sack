@@ -1,13 +1,13 @@
-package com.magicsack.client;
+package com.zacmods.magicsack.client;
 
 import net.minecraft.client.gui.screens.MenuScreens;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
-import com.magicsack.MagicSack;
-import com.magicsack.SackMenu;
-import com.magicsack.network.SackSyncPayload;
+import com.zacmods.magicsack.MagicSack;
+import com.zacmods.magicsack.SackMenu;
+import com.zacmods.magicsack.network.SackSyncPayload;
 
 public class MagicSackClient implements ClientModInitializer {
 	@Override
