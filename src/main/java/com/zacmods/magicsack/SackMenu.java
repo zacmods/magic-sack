@@ -1,4 +1,4 @@
-package com.magicsack;
+package com.zacmods.magicsack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import com.magicsack.network.SackSyncPayload;
+import com.zacmods.magicsack.network.SackSyncPayload;
 
 /**
  * The open sack: your normal inventory slots, plus the sack contents (which aren't

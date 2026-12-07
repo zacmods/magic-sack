@@ -1,4 +1,4 @@
-package com.magicsack;
+package com.zacmods.magicsack;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,8 +25,8 @@ import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import com.magicsack.network.SackActionPayload;
-import com.magicsack.network.SackSyncPayload;
+import com.zacmods.magicsack.network.SackActionPayload;
+import com.zacmods.magicsack.network.SackSyncPayload;
 
 /**
  * Magic Sack: a bundle linked to a personal, per-player storage.
