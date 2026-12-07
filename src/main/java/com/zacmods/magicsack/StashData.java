@@ -1,4 +1,4 @@
-package com.magicsack;
+package com.zacmods.magicsack;
 
 import java.util.HashMap;
 import java.util.Map;

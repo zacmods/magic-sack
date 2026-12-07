@@ -1,4 +1,4 @@
-package com.magicsack;
+package com.zacmods.magicsack;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;

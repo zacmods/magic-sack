@@ -30,8 +30,10 @@ jobs:
         with:
           name: magic-sack-mod
           path: build/libs/*.jar
+      # Only builds of the main branch go on the Releases page, so test branches and
+      # pull requests can be built without replacing the published jar.
       - name: Publish the jar on the Releases page
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

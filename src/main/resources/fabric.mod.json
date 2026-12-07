@@ -12,10 +12,10 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"com.magicsack.MagicSack"
+			"com.zacmods.magicsack.MagicSack"
 		],
 		"client": [
-			"com.magicsack.client.MagicSackClient"
+			"com.zacmods.magicsack.client.MagicSackClient"
 		]
 	},
 	"depends": {

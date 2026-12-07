@@ -1,4 +1,4 @@
-package com.magicsack;
+package com.zacmods.magicsack;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,8 +13,12 @@ import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.ListBuilder;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.ItemContainerContents;
 
 /**
  * A player's stash: a list of "item -> how many". Counts are 64-bit, so each kind of
@@ -25,14 +29,19 @@ public final class SackStorage {
 	public static final long BASE_CAPACITY = 27L * 64L;
 	public static final long UNLIMITED = -1L;
 
+	/** How deep to look inside boxes within boxes (a bundle in a bundle in a shulker ...). */
+	private static final int MAX_NESTING = 8;
+
 	public static final class Entry {
 		public final int id;
 		private final ItemStack template; // count is always 1; never handed out directly
+		private final long unitWeight; // worked out once; the template never changes
 		private long count;
 
 		private Entry(int id, ItemStack template, long count) {
 			this.id = id;
 			this.template = template;
+			this.unitWeight = SackStorage.unitWeight(template);
 			this.count = count;
 		}
 
@@ -81,21 +90,58 @@ public final class SackStorage {
 	/**
 	 * How much of the capacity is used. A full stack of anything counts as 64, so
 	 * 16-stack items (ender pearls) weigh 4 each and unstackables (tools) weigh 64.
+	 * Boxes (shulker boxes, bundles) weigh what's inside them; see {@link #unitWeight}.
 	 */
 	public long usedWeight() {
 		if (cachedWeight < 0) {
 			long total = 0;
 			for (Entry e : entries) {
-				total = saturatingAdd(total, saturatingMultiply(e.count, unitWeight(e.template)));
+				total = saturatingAdd(total, saturatingMultiply(e.count, e.unitWeight));
 			}
 			cachedWeight = total;
 		}
 		return cachedWeight;
 	}
 
+	/**
+	 * How much one of this item weighs. A full stack of anything is 64. A shulker box or bundle
+	 * weighs whatever is inside it, but never less than 64 (one slot), so a full shulker box of
+	 * cobblestone weighs 1,728: the same as the 1,728 cobblestone loose. Packing things into
+	 * boxes doesn't make them take less room.
+	 */
 	public static long unitWeight(ItemStack stack) {
+		return unitWeight(stack, 0);
+	}
+
+	private static long unitWeight(ItemStack stack, int depth) {
 		int max = Math.max(1, stack.getMaxStackSize());
-		return Math.max(1, 64 / max);
+		long own = Math.max(1, 64 / max);
+		if (depth >= MAX_NESTING) {
+			return own;
+		}
+		return Math.max(own, contentsWeight(stack, depth + 1));
+	}
+
+	/** Total weight of everything inside a shulker box (or other container item) or bundle. */
+	private static long contentsWeight(ItemStack stack, int depth) {
+		long total = 0;
+		ItemContainerContents container = stack.get(DataComponents.CONTAINER);
+		if (container != null) {
+			total = container.itemCopies()
+					.filter(inner -> !inner.isEmpty())
+					.mapToLong(inner -> saturatingMultiply(inner.getCount(), unitWeight(inner, depth)))
+					.reduce(total, SackStorage::saturatingAdd);
+		}
+		BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
+		if (bundle != null) {
+			for (ItemStackTemplate template : bundle.items()) {
+				ItemStack inner = template.create();
+				if (!inner.isEmpty()) {
+					total = saturatingAdd(total, saturatingMultiply(inner.getCount(), unitWeight(inner, depth)));
+				}
+			}
+		}
+		return total;
 	}
 
 	/**

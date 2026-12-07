@@ -1,4 +1,4 @@
-package com.magicsack;
+package com.zacmods.magicsack;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,7 +11,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,8 +25,8 @@ import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
-import com.magicsack.network.SackActionPayload;
-import com.magicsack.network.SackSyncPayload;
+import com.zacmods.magicsack.network.SackActionPayload;
+import com.zacmods.magicsack.network.SackSyncPayload;
 
 /**
  * Magic Sack: a bundle linked to a personal, per-player storage.
@@ -48,9 +47,6 @@ public class MagicSack implements ModInitializer {
 
 	/** The data-driven enchantment defined in data/magicsack/enchantment/bottomless.json. */
 	public static final ResourceKey<Enchantment> BOTTOMLESS = ResourceKey.create(Registries.ENCHANTMENT, id("bottomless"));
-
-	/** Items in this tag may only go into the sack while empty (shulker boxes, bundles). */
-	public static final TagKey<Item> NOT_STORABLE_WHEN_FILLED = TagKey.create(Registries.ITEM, id("not_storable_when_filled"));
 
 	/** The sack screen. The extra data sent to the client is the inventory slot the sack is in. */
 	public static final ExtendedMenuType<SackMenu, Integer> SACK_MENU =
@@ -105,16 +101,12 @@ public class MagicSack implements ModInitializer {
 		return false;
 	}
 
-	/** Whether an item is allowed into the sack at all. */
+	/**
+	 * Whether an item is allowed into the sack at all. Filled shulker boxes and bundles are fine:
+	 * they weigh what's inside them (see {@link SackStorage#unitWeight}), so they can't be used to
+	 * squeeze more into a sack than its limit.
+	 */
 	public static boolean canStore(ItemStack stack) {
-		if (stack.isEmpty() || stack.is(MAGIC_SACK)) {
-			return false;
-		}
-		// A shulker box or bundle with anything in it (or any other changes) stays out,
-		// so storage can't be nested inside storage.
-		if (stack.is(NOT_STORABLE_WHEN_FILLED) && !ItemStack.isSameItemSameComponents(stack, new ItemStack(stack.getItem()))) {
-			return false;
-		}
-		return true;
+		return !stack.isEmpty() && !stack.is(MAGIC_SACK);
 	}
 }
