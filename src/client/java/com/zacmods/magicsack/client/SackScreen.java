@@ -185,8 +185,10 @@ public class SackScreen extends AbstractContainerScreen<SackMenu> {
 	// ---- Drawing ----
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		int mouseX = (int) g.mouseX();
+		int mouseY = (int) g.mouseY();
+		super.extractBackground(g);
 		refreshView();
 
 		int x = leftPos;
@@ -286,8 +288,10 @@ public class SackScreen extends AbstractContainerScreen<SackMenu> {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = (int) g.mouseX();
+		int mouseY = (int) g.mouseY();
+		super.extractRenderState(g);
 
 		if (hovered != null && menu.getCarried().isEmpty() && minecraft != null && minecraft.player != null) {
 			TooltipFlag flag = minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL;
