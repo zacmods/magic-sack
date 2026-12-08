@@ -1,6 +1,6 @@
 # Magic Sack
 
-A Fabric mod for **Minecraft 26.3** that turns a bundle into a doorway to your own personal stash.
+A Fabric mod for **Minecraft 26.4** that turns a bundle into a doorway to your own personal stash.
 
 ## How it works
 
@@ -81,19 +81,19 @@ GitHub can compile the mod for you on its own computers.
 5. Open the **Actions** tab. A run called **Build Magic Sack** starts on its own (or click it, then
    **Run workflow**). It takes about 3–5 minutes.
 6. When it has a green tick, click the run. Under **Artifacts**, download **magic-sack-mod**. It's a zip
-   containing `magic-sack-1.0.0+26.3.jar`.
+   containing `magic-sack-1.0.0+26.4.jar`.
 
 If the run fails (red X), click into it, open the **Build the mod** step, and copy the error lines.
 Paste them to Claude and it will fix the code.
 
 ## Installing
 
-The easiest way is from CurseForge: install **Magic Sack** into a Minecraft 26.3 Fabric profile in the
+The easiest way is from CurseForge: install **Magic Sack** into a Minecraft 26.4 Fabric profile in the
 CurseForge app, and it brings Fabric API along. To install the jar by hand in any launcher:
 
-1. Make (or open) a profile for **Minecraft 26.3** with the **Fabric** loader.
+1. Make (or open) a profile for **Minecraft 26.4** with the **Fabric** loader.
 2. Install **Fabric API** in that profile. The mod needs it.
-3. Put `magic-sack-1.0.0+26.3.jar` in the profile's `mods` folder.
+3. Put `magic-sack-1.0.0+26.4.jar` in the profile's `mods` folder.
 4. Launch. Look for the Magic Sack in the **Tools & Utilities** creative tab, or craft one.
 
 For multiplayer, the server needs the mod and Fabric API too.
