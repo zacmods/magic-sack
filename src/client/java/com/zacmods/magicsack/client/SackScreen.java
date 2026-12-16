@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
+import org.lwjgl.glfw.GLFW;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -48,9 +50,10 @@ public class SackScreen extends AbstractContainerScreen<SackMenu> {
 	private static final int SCROLL_W = 10;
 	private static final int TRACK_H = ROWS * 18;
 
-	// Mouse buttons. Minecraft 26.3+ uses SDL numbering: 1 = left, 2 = middle, 3 = right.
-	private static final int MOUSE_LEFT = 1;
-	private static final int MOUSE_RIGHT = 3;
+	// Mouse buttons. Minecraft 26.1 and 26.2 still use GLFW numbering: 0 = left, 1 = right, 2 = middle.
+	// (26.3 switched to SDL, where 1 = left and 3 = right, so this differs between branches.)
+	private static final int MOUSE_LEFT = GLFW.GLFW_MOUSE_BUTTON_LEFT;
+	private static final int MOUSE_RIGHT = GLFW.GLFW_MOUSE_BUTTON_RIGHT;
 
 	// Colours
 	private static final int INV_BG = 0xFFC6C6C6;

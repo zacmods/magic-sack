@@ -127,7 +127,7 @@ public final class SackStorage {
 		long total = 0;
 		ItemContainerContents container = stack.get(DataComponents.CONTAINER);
 		if (container != null) {
-			total = container.itemCopies()
+			total = container.allItemsCopyStream()
 					.filter(inner -> !inner.isEmpty())
 					.mapToLong(inner -> saturatingMultiply(inner.getCount(), unitWeight(inner, depth)))
 					.reduce(total, SackStorage::saturatingAdd);
