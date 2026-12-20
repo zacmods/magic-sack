@@ -5,6 +5,7 @@ modId="magicsack"
 version="${version}"
 displayName="Magic Sack"
 logoFile="magicsack_logo.png"
+iconFile="magicsack_logo.png"
 authors="ZacMods"
 description='''A bundle bound to your own personal stash. Craft a bundle with an Eye of Ender to get a Magic Sack, then enchant it with Bottomless to store an unlimited amount of everything you own.'''
 
