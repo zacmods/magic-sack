@@ -47,26 +47,14 @@ public final class StashData extends SavedData {
 		return server.overworld().getDataStorage().computeIfAbsent(TYPE);
 	}
 
-	/**
-	 * This player's stash, created empty the first time. Also moves over a stash saved the
-	 * old way (inside the player data, before version 1.0.0 was released).
-	 */
+	/** This player's stash, created empty the first time. */
 	public static SackStorage stashOf(ServerPlayer player) {
 		StashData data = get(player.level().getServer());
-		SackStorage stash = data.stashes.computeIfAbsent(player.getUUID(), id -> {
+		return data.stashes.computeIfAbsent(player.getUUID(), id -> {
 			SackStorage created = new SackStorage();
 			created.setOnChange(data::setDirty);
 			data.setDirty();
 			return created;
 		});
-
-		SackStorage legacy = player.getAttached(MagicSack.LEGACY_STORAGE);
-		if (legacy != null) {
-			stash.mergeFrom(legacy);
-			player.removeAttached(MagicSack.LEGACY_STORAGE);
-			data.setDirty();
-			MagicSack.LOGGER.info("Moved {}'s Magic Sack stash into the world's stash file", player.getName().getString());
-		}
-		return stash;
 	}
 }

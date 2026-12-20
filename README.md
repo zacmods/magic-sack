@@ -1,6 +1,6 @@
 # Magic Sack
 
-A Fabric mod for **Minecraft 26.4** that turns a bundle into a doorway to your own personal stash.
+A NeoForge mod for **Minecraft 26.4 or 26.4.1** that turns a bundle into a doorway to your own personal stash.
 
 ## How it works
 
@@ -60,43 +60,22 @@ player data. If you remove the mod, Minecraft leaves that file alone, so your st
 Magic Sack again and everything is back. (While the mod is removed, the stash can't be reached, and any
 Magic Sack items in inventories disappear. Craft a new sack after reinstalling.)
 
-Stashes from early test builds, which were saved inside the player data, are moved into the new file
-automatically the first time each player opens their sack.
+The stash file is the same in the Fabric and NeoForge versions of the mod.
 
-## Building the mod with GitHub (free, nothing to install)
+## Building the mod with GitHub
 
-GitHub can compile the mod for you on its own computers.
-
-1. Make a free account at <https://github.com> if you don't have one.
-2. Click **+** (top right) → **New repository**. Name it `magic-sack`, leave the other options alone,
-   and click **Create repository**.
-3. On the new repository page, click **uploading an existing file**. Unzip `magic-sack.zip`, open the
-   `magic-sack` folder, select **everything inside it**, and drag it onto the page. Click **Commit changes**.
-4. **Check the hidden folder came along.** The `.github` folder starts with a dot, so Mac and Windows
-   often hide it and leave it out. If you don't see a `.github` folder in the repository's file list:
-   - Click **Add file** → **Create new file**.
-   - Type the name `.github/workflows/build.yml` (the slashes make the folders).
-   - Paste in the contents of `.github/workflows/build.yml` from the zip (open it with any text editor).
-   - Click **Commit changes**.
-5. Open the **Actions** tab. A run called **Build Magic Sack** starts on its own (or click it, then
-   **Run workflow**). It takes about 3–5 minutes.
-6. When it has a green tick, click the run. Under **Artifacts**, download **magic-sack-mod**. It's a zip
-   containing `magic-sack-1.0.0+26.4.jar`.
-
-If the run fails (red X), click into it, open the **Build the mod** step, and copy the error lines.
-Paste them to Claude and it will fix the code.
+Every upload to this branch builds the mod. Open the **Actions** tab, click the newest
+**Build Magic Sack** run for the `neoforge-26.4` branch, and download **magic-sack-neoforge-26.4** under
+**Artifacts**. It's a zip containing `magic-sack-neoforge-1.0.0+26.4.jar`.
 
 ## Installing
 
-The easiest way is from CurseForge: install **Magic Sack** into a Minecraft 26.4 Fabric profile in the
-CurseForge app, and it brings Fabric API along. To install the jar by hand in any launcher:
+1. Make (or open) a profile for **Minecraft 26.4 or 26.4.1** with the **NeoForge** loader (26.4.0.34-beta or newer).
+   NeoForge for 26.4 is still in **beta**, so use the newest build.
+2. Put `magic-sack-neoforge-1.0.0+26.4.jar` in the profile's `mods` folder. No other mods are needed.
+3. Launch. Look for the Magic Sack in the **Tools & Utilities** creative tab, or craft one.
 
-1. Make (or open) a profile for **Minecraft 26.4** with the **Fabric** loader.
-2. Install **Fabric API** in that profile. The mod needs it.
-3. Put `magic-sack-1.0.0+26.4.jar` in the profile's `mods` folder.
-4. Launch. Look for the Magic Sack in the **Tools & Utilities** creative tab, or craft one.
-
-For multiplayer, the server needs the mod and Fabric API too.
+For multiplayer, the server and every player need the mod.
 
 ## Changing things
 
@@ -104,19 +83,10 @@ For multiplayer, the server needs the mod and Fabric API too.
 - **Recipe:** `src/main/resources/data/magicsack/recipe/magic_sack.json`.
 - **Where Bottomless books appear:** the files in `src/main/resources/data/minecraft/tags/enchantment/`.
   Add `"magicsack:bottomless"` to `in_enchanting_table.json` to make it appear on enchanting tables too.
-- **Name/author shown in the mod list:** `src/main/resources/fabric.mod.json`.
+- **Name/author shown in the mod list:** `src/main/resources/META-INF/neoforge.mods.toml`.
+
 
 ## Minecraft versions
 
-Each jar works with one Minecraft version (and that version's hotfixes, like 26.4.1). The jar name ends in the version it's for.
-
-| Minecraft | Branch | Jar name ends in |
-|---|---|---|
-| 26.4 | `main` | `+26.4.jar` |
-| 26.3 | `26.3` | `+26.3.jar` |
-| 26.2 | `26.2` | `+26.2.jar` |
-| 26.1, 26.1.1, 26.1.2 | `26.1` | `+26.1.jar` |
-
-To build an older version, run the build on its branch (Actions tab → pick the branch), or check the branch out and run `./gradlew build`.
-
-When the next Minecraft version comes out, first copy `main` to a branch named after the current version (for example `26.4`), then update `main` to the new version. Players on older versions can keep using the older files on CurseForge.
+Each NeoForge version has its own branch: `neoforge-26.1`, `neoforge-26.2`, `neoforge-26.3` and `neoforge-26.4`.
+The Fabric versions are on `26.1`, `26.2`, `26.3` and `main`.

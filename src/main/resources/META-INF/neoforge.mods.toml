@@ -1,0 +1,23 @@
+license="MIT"
+
+[[mods]]
+modId="magicsack"
+version="${version}"
+displayName="Magic Sack"
+logoFile="magicsack_logo.png"
+authors="ZacMods"
+description='''A bundle bound to your own personal stash. Craft a bundle with an Eye of Ender to get a Magic Sack, then enchant it with Bottomless to store an unlimited amount of everything you own.'''
+
+[[dependencies.magicsack]]
+modId="neoforge"
+type="required"
+versionRange="[26.4.0.34-beta,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.magicsack]]
+modId="minecraft"
+type="required"
+versionRange="[26.4,26.5)"
+ordering="NONE"
+side="BOTH"

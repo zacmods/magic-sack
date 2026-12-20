@@ -1,17 +1,17 @@
 package com.zacmods.magicsack;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 
 /** Right-click to open your personal sack. */
 public class MagicSackItem extends Item {
@@ -27,7 +27,7 @@ public class MagicSackItem extends Item {
 					? player.getInventory().getSelectedSlot()
 					: Inventory.SLOT_OFFHAND;
 
-			serverPlayer.openMenu(new ExtendedMenuProvider<Integer>() {
+			serverPlayer.openMenu(new MenuProvider() {
 				@Override
 				public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player menuPlayer) {
 					return new SackMenu(containerId, inventory, sackSlot, StashData.stashOf(serverPlayer));
@@ -38,9 +38,10 @@ public class MagicSackItem extends Item {
 					return stack.getHoverName();
 				}
 
+				/** Tells the client which inventory slot the sack is in. */
 				@Override
-				public Integer getScreenOpeningData(ServerPlayer target) {
-					return sackSlot;
+				public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+					buffer.writeVarInt(sackSlot);
 				}
 			});
 		}
