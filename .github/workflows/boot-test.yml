@@ -62,13 +62,30 @@ jobs:
           printf "onboardAccessibility:false\nnarrator:0\nsoundCategory_master:0.0\npreferredGraphicsBackend:opengl\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:2\n" > run/options.txt
           # NeoForge's early loading window asks for an sRGB display, which a virtual one doesn't have.
           mkdir -p run/config && echo 'earlyWindowControl = false' > run/config/fml.toml
-          Xvfb :99 -screen 0 1280x720x24 > xvfb.log 2>&1 &
-          sleep 2
-          (timeout -k 30 1200 ./gradlew runSmokeTest -Pneo_version=${{ matrix.neo }} --console=plain > client.log 2>&1; echo "BOOT-TEST EXIT $?" >> client.log) &
-          for i in $(seq 1 300); do
-            grep -qE 'SMOKE-TEST (PASSED|FAILED)|BOOT-TEST EXIT|Failed to create backend OpenGL' client.log && break
-            sleep 2
-          done
+          ls; cat run/options.txt
+          cp run/options.txt options.keep
+          try() {
+            name="$1"; depth="$2"; shift 2
+            pkill Xvfb || true; sleep 2
+            cp options.keep run/options.txt
+            Xvfb :99 -screen 0 1280x720x$depth +extension GLX > xvfb.log 2>&1 &
+            sleep 3
+            (env "$@" timeout -k 30 900 ./gradlew runSmokeTest -Pneo_version=${{ matrix.neo }} --console=plain > client.log 2>&1; echo "BOOT-TEST EXIT $?" >> client.log) &
+            for i in $(seq 1 200); do
+              grep -qE 'SMOKE-TEST (PASSED|FAILED)|BOOT-TEST EXIT|Failed to create backend OpenGL' client.log && break
+              sleep 2
+            done
+            why=$(grep -hE -A1 'Failed to create backend' client.log | grep Creation | tr '\n' ';')
+            echo "::notice title=display $name::${why:-window opened} $(grep -o 'SMOKE-TEST [PF].*' client.log)"
+            [ -z "$why" ] && return 0
+            pkill -TERM -f 'net.neoforged.devlaunch.Main' || true
+            for i in $(seq 1 30); do grep -q 'BOOT-TEST EXIT' client.log && break; sleep 1; done
+            return 1
+          }
+          Xvfb :98 -screen 0 1280x720x24 & sleep 3
+          echo "::notice title=glx::$(DISPLAY=:98 glxinfo 2>&1 | grep -E 'renderer|core profile version|direct rend' | tr '\n' ';') srgb=$(DISPLAY=:98 glxinfo -v 2>&1 | grep -iE 'srgb' | sort | uniq -c | tr '\n' ';')"
+          echo "::notice title=options::$(tr '\n' ';' < run/options.txt | cut -c1-600)"
+          try egl 24 SDL_VIDEO_FORCE_EGL=1 || try egl-hint2 24 SDL_VIDEO_X11_FORCE_EGL=1 || try fb32 24+32 A=1 || try gles 24 SDL_VIDEO_FORCE_EGL=1 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=softpipe || true
           for i in $(seq 1 15); do grep -q 'BOOT-TEST EXIT' client.log && break; sleep 2; done
           pkill -TERM -f 'net.neoforged.devlaunch.Main' || true
           sleep 3
