@@ -21,7 +21,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import com.zacmods.magicsack.SackMenu;
 import com.zacmods.magicsack.SackStorage;
@@ -122,7 +122,7 @@ public class SackScreen extends AbstractContainerScreen<SackMenu> {
 	}
 
 	private void send(int action, int entryId) {
-		ClientPlayNetworking.send(new SackActionPayload(action, entryId));
+		ClientPacketDistributor.sendToServer(new SackActionPayload(action, entryId));
 	}
 
 	// ---- List building ----
