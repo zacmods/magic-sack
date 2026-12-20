@@ -1,90 +1,80 @@
 name: Boot test
 
-# Starts the mod in a real dedicated server and a real client (on a virtual display) and fails if
-# either one crashes or reports a mixin or data error for this mod. A successful compile can't catch
-# those: mixins name their target methods as text, and data files are only read when the game starts.
+# Starts the mod in a real dedicated server, then in a real client (on a virtual display) which loads
+# that world, opens a Magic Sack, and puts things in and takes them out (see src/smoketest).
+# Runs on the newest and the oldest NeoForge version the mod says it supports.
 
 on:
   push:
   pull_request:
   workflow_dispatch:
 
-env:
-  MOD_ID: magicsack
+permissions:
+  contents: read
 
 jobs:
-  server:
-    runs-on: ubuntu-latest
+  play:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        neo: ['26.2.0.95', '26.2.0.90']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Boot a dedicated server
-        run: |
-          chmod +x gradlew
-          ./gradlew classes --console=plain -q
-          mkdir -p run
-          echo "eula=true" > run/eula.txt
-          printf 'online-mode=false\n' > run/server.properties
-          (timeout -k 30 600 ./gradlew runServer --args="--nogui" --console=plain > server.log 2>&1; echo "BOOT-TEST EXIT $?" >> server.log) &
-          for i in $(seq 1 280); do
-            grep -qE 'Done \([0-9.]+s\)|BOOT-TEST EXIT' server.log && break
-            sleep 2
-          done
-          sleep 5
-          pkill -f 'devlaunchinjector|KnotServer|runServer' || true
-          sleep 3
-          echo "---- errors and warnings ----"
-          grep -E '/(ERROR|WARN)\]|Exception|Caused by|Mixin' server.log | grep -vE 'Could not find a valid server icon|You are running in offline mode' | head -80 || true
-          echo "---- checks ----"
-          grep -qE 'Done \([0-9.]+s\)' server.log || { echo "Server never finished starting"; tail -60 server.log; exit 1; }
-          if grep -qE 'InvalidInjectionException|InvalidMixinException|MixinApplyError|MixinTransformerError|Mixin apply.*failed|Minecraft Crash Report' server.log; then echo "Mixin error or crash"; exit 1; fi
-          if grep -E '/(ERROR|WARN)\]' server.log | grep -F "$MOD_ID" | grep -qiE "fail|couldn|error|invalid|unknown|missing"; then echo "The game reported a problem with ${MOD_ID}'s data"; exit 1; fi
-          echo "Server started cleanly with $MOD_ID"
-
-  client:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '25'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       - name: Install a virtual display
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri mesa-vulkan-drivers > /dev/null
-      - name: Boot a client to the title screen
+      - name: Compile
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew classes smoketestClasses -Pneo_version=${{ matrix.neo }} --console=plain 2>&1 | tee compile.log
+      - name: Boot a dedicated server
+        run: |
+          mkdir -p run
+          echo "eula=true" > run/eula.txt
+          printf 'online-mode=false\ndifficulty=peaceful\nlevel-type=minecraft\\:flat\ngenerate-structures=false\n' > run/server.properties
+          (timeout -k 30 900 ./gradlew runServer -Pneo_version=${{ matrix.neo }} --console=plain > server.log 2>&1; echo "BOOT-TEST EXIT $?" >> server.log) &
+          for i in $(seq 1 440); do
+            grep -qE 'Done \([0-9.]+s\)|BOOT-TEST EXIT' server.log && break
+            sleep 2
+          done
+          sleep 5
+          pkill -TERM -f 'net.neoforged.devlaunch.Main' || true
+          for i in $(seq 1 30); do grep -q 'BOOT-TEST EXIT' server.log && break; sleep 2; done
+          grep -E '/(ERROR|WARN)\]|Exception|Caused by' server.log | head -60 || true
+          grep -qE 'Done \([0-9.]+s\)' server.log || { echo "Server never finished starting"; exit 1; }
+          if grep -E '/(ERROR|WARN)\]' server.log | grep -F magicsack | grep -qiE "fail|couldn|error|invalid|unknown|missing"; then echo "The game reported a problem with the mod's data"; exit 1; fi
+          [ -d run/world ] || { echo "No world was saved"; exit 1; }
+      - name: Open and use a sack in a real client
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           DISPLAY: ':99'
         run: |
-          chmod +x gradlew
-          ./gradlew classes --console=plain -q
-          mkdir -p run
-          printf "onboardAccessibility:false\nnarrator:0\nsoundCategory_master:0.0\npreferredGraphicsBackend:opengl\npauseOnLostFocus:false\ntutorialStep:none\n" > run/options.txt
+          mkdir -p run/saves
+          mv run/world run/saves/world
+          printf "onboardAccessibility:false\nnarrator:0\nsoundCategory_master:0.0\npreferredGraphicsBackend:opengl\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:2\n" > run/options.txt
           Xvfb :99 -screen 0 1280x720x24 > xvfb.log 2>&1 &
           sleep 2
-          (timeout -k 30 900 ./gradlew runClient --console=plain > client.log 2>&1; echo "BOOT-TEST EXIT $?" >> client.log) &
-          # Resource loading builds every entity renderer, so client mixins on renderers apply here.
-          for i in $(seq 1 400); do
-            grep -qE 'Created: .*textures/atlas|BOOT-TEST EXIT' client.log && break
+          (timeout -k 30 1200 ./gradlew runSmokeTest -Pneo_version=${{ matrix.neo }} --console=plain > client.log 2>&1; echo "BOOT-TEST EXIT $?" >> client.log) &
+          for i in $(seq 1 580); do
+            grep -qE 'SMOKE-TEST (PASSED|FAILED)|BOOT-TEST EXIT' client.log && break
             sleep 2
           done
-          # Give the title screen time to finish loading (or to crash).
-          for i in $(seq 1 45); do grep -q 'BOOT-TEST EXIT' client.log && break; sleep 2; done
-          ALIVE=1; grep -q 'BOOT-TEST EXIT' client.log && ALIVE=0
-          pkill -f 'devlaunchinjector|KnotClient|runClient' || true
+          for i in $(seq 1 30); do grep -q 'BOOT-TEST EXIT' client.log && break; sleep 2; done
+          pkill -TERM -f 'net.neoforged.devlaunch.Main' || true
           sleep 3
-          echo "---- errors and warnings ----"
-          grep -E '/(ERROR|WARN)\]|Exception|Caused by|Mixin' client.log | head -80 || true
-          echo "---- checks ----"
-          grep -qE 'Created: .*textures/atlas' client.log || { echo "Client never finished loading resources"; tail -80 client.log; exit 1; }
-          if grep -qE 'InvalidInjectionException|InvalidMixinException|MixinApplyError|MixinTransformerError|Mixin apply.*failed|Minecraft Crash Report' client.log; then echo "Mixin error or crash"; exit 1; fi
-          [ "$ALIVE" = 1 ] || { echo "Client exited on its own"; tail -80 client.log; exit 1; }
-          if grep -E '/(ERROR|WARN)\]' client.log | grep -F "$MOD_ID" | grep -qiE "fail|couldn|error|invalid|unknown|missing"; then echo "The game reported a problem with ${MOD_ID}'s assets"; exit 1; fi
-          echo "Client loaded cleanly with $MOD_ID"
+          grep -E 'SMOKE-TEST|/(ERROR|WARN)\]|Exception|Caused by' client.log | head -80 || true
+          grep -q 'SMOKE-TEST PASSED' client.log || { echo "The sack didn't work in the client"; exit 1; }
+          if grep -E '/(ERROR|WARN)\]' client.log | grep -F magicsack | grep -qiE "fail|couldn|error|invalid|unknown|missing"; then echo "The game reported a problem with the mod's assets"; exit 1; fi
+          find run/saves/world -path '*magicsack*' -name '*stashes*' | grep . || { echo "The stash file was not saved"; exit 1; }
+          echo "::notice title=NeoForge ${{ matrix.neo }}::$(grep -o 'SMOKE-TEST.*' client.log | tr '\n' ';')"
+      - name: Show what went wrong
+        if: failure()
+        run: for f in compile.log server.log client.log; do [ -f $f ] && bash .github/report.sh $f; done

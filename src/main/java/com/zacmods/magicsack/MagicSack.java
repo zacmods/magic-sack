@@ -4,26 +4,25 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 import com.zacmods.magicsack.network.SackActionPayload;
 import com.zacmods.magicsack.network.SackSyncPayload;
@@ -38,56 +37,53 @@ import com.zacmods.magicsack.network.SackSyncPayload;
  *   <li>Stashes are saved in their own world file ({@link StashData}), so they survive the mod being removed.</li>
  * </ul>
  */
-public class MagicSack implements ModInitializer {
+@Mod(MagicSack.MOD_ID)
+public class MagicSack {
 	public static final String MOD_ID = "magicsack";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	public static final ResourceKey<Item> MAGIC_SACK_KEY = ResourceKey.create(Registries.ITEM, id("magic_sack"));
-	public static final Item MAGIC_SACK = new MagicSackItem(new Item.Properties().stacksTo(1).setId(MAGIC_SACK_KEY));
+	private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+	private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD_ID);
+
+	public static final DeferredItem<MagicSackItem> MAGIC_SACK =
+			ITEMS.registerItem("magic_sack", MagicSackItem::new, properties -> properties.stacksTo(1));
 
 	/** The data-driven enchantment defined in data/magicsack/enchantment/bottomless.json. */
 	public static final ResourceKey<Enchantment> BOTTOMLESS = ResourceKey.create(Registries.ENCHANTMENT, id("bottomless"));
 
 	/** The sack screen. The extra data sent to the client is the inventory slot the sack is in. */
-	public static final ExtendedMenuType<SackMenu, Integer> SACK_MENU =
-			new ExtendedMenuType<>((containerId, inventory, sackSlot) -> new SackMenu(containerId, inventory, sackSlot), ByteBufCodecs.VAR_INT);
-
-	/**
-	 * Where stashes were kept before 1.0.0 was released: inside the player data. Stashes now live in
-	 * {@link StashData}. This is only kept so an old stash can be read and moved over; see
-	 * {@link StashData#stashOf}.
-	 */
-	public static final AttachmentType<SackStorage> LEGACY_STORAGE = AttachmentRegistry.create(
-			id("storage"),
-			builder -> builder
-					.initializer(SackStorage::new)
-					.persistent(SackStorage.CODEC)
-					.copyOnDeath()
-	);
+	public static final DeferredHolder<MenuType<?>, MenuType<SackMenu>> SACK_MENU = MENUS.register("sack",
+			() -> IMenuTypeExtension.create((containerId, inventory, data) -> new SackMenu(containerId, inventory, data.readVarInt())));
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 
-	@Override
-	public void onInitialize() {
-		Registry.register(BuiltInRegistries.ITEM, MAGIC_SACK_KEY, MAGIC_SACK);
-		Registry.register(BuiltInRegistries.MENU, id("sack"), SACK_MENU);
+	public MagicSack(IEventBus modBus) {
+		ITEMS.register(modBus);
+		MENUS.register(modBus);
+		modBus.addListener(MagicSack::registerPayloads);
+		modBus.addListener(MagicSack::addToCreativeTab);
 
-		// Server -> client: sack contents. Registered as "large" so huge stashes still sync.
-		PayloadTypeRegistry.clientboundPlay().registerLarge(SackSyncPayload.TYPE, SackSyncPayload.CODEC, 16 * 1024 * 1024);
-		// Client -> server: clicks in the sack panel.
-		PayloadTypeRegistry.serverboundPlay().register(SackActionPayload.TYPE, SackActionPayload.CODEC);
+		LOGGER.info("Magic Sack loaded");
+	}
 
-		ServerPlayNetworking.registerGlobalReceiver(SackActionPayload.TYPE, (payload, context) -> {
+	private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+		PayloadRegistrar registrar = event.registrar("1");
+		// Server -> client: sack contents. Handled in MagicSackClient. NeoForge splits oversized packets itself.
+		registrar.playToClient(SackSyncPayload.TYPE, SackSyncPayload.CODEC);
+		// Client -> server: clicks in the sack panel. Runs on the server's main thread.
+		registrar.playToServer(SackActionPayload.TYPE, SackActionPayload.CODEC, (payload, context) -> {
 			if (context.player().containerMenu instanceof SackMenu menu) {
 				menu.handleAction(payload.action(), payload.entryId());
 			}
 		});
+	}
 
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> output.accept(MAGIC_SACK));
-
-		LOGGER.info("Magic Sack loaded");
+	private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
+		if (event.getTabKey().equals(CreativeModeTabs.TOOLS_AND_UTILITIES)) {
+			event.accept(MAGIC_SACK.get());
+		}
 	}
 
 	/** True if this sack has the Bottomless enchantment. */
@@ -107,6 +103,6 @@ public class MagicSack implements ModInitializer {
 	 * squeeze more into a sack than its limit.
 	 */
 	public static boolean canStore(ItemStack stack) {
-		return !stack.isEmpty() && !stack.is(MAGIC_SACK);
+		return !stack.isEmpty() && !stack.is(MAGIC_SACK.get());
 	}
 }

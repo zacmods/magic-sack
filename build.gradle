@@ -1,5 +1,6 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'java-library'
+	id 'net.neoforged.moddev' version '2.0.151'
 }
 
 version = project.mod_version
@@ -9,32 +10,55 @@ base {
 	archivesName = project.archives_base_name
 }
 
-repositories {
-	// Loom adds the Minecraft and Fabric repositories automatically.
-}
-
-loom {
-	splitEnvironmentSourceSets()
-
-	mods {
-		"magicsack" {
-			sourceSet sourceSets.main
-			sourceSet sourceSets.client
-		}
+sourceSets {
+	main {
+		// Client-only code is kept in its own folder, as in the Fabric version.
+		java.srcDir 'src/client/java'
+	}
+	// A development-only mod that plays through opening and using a sack. Never goes in the released jar.
+	smoketest {
+		compileClasspath += sourceSets.main.output
+		runtimeClasspath += sourceSets.main.output
 	}
 }
 
-dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+neoForge {
+	version = project.neo_version
+	addModdingDependenciesTo(sourceSets.smoketest)
+
+	mods {
+		magicsack {
+			sourceSet sourceSets.main
+		}
+		magicsack_smoketest {
+			sourceSet sourceSets.smoketest
+		}
+	}
+
+	runs {
+		client {
+			client()
+			loadedMods = [mods.magicsack]
+		}
+		server {
+			server()
+			programArgument '--nogui'
+			loadedMods = [mods.magicsack]
+		}
+		smokeTest {
+			client()
+			sourceSet = sourceSets.smoketest
+			loadedMods = [mods.magicsack, mods.magicsack_smoketest]
+			programArguments.addAll '--quickPlaySingleplayer', 'world'
+		}
+	}
 }
 
 processResources {
 	def version = project.version
 	inputs.property "version", version
 
-	filesMatching("fabric.mod.json") {
+	filesMatching("META-INF/neoforge.mods.toml") {
 		expand "version": version
 	}
 }
@@ -45,8 +69,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	toolchain.languageVersion = JavaLanguageVersion.of(25)
 }
 
 jar {
