@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   play:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -63,11 +63,11 @@ jobs:
           Xvfb :99 -screen 0 1280x720x24 > xvfb.log 2>&1 &
           sleep 2
           (timeout -k 30 1200 ./gradlew runSmokeTest -Pneo_version=${{ matrix.neo }} --console=plain > client.log 2>&1; echo "BOOT-TEST EXIT $?" >> client.log) &
-          for i in $(seq 1 580); do
-            grep -qE 'SMOKE-TEST (PASSED|FAILED)|BOOT-TEST EXIT' client.log && break
+          for i in $(seq 1 300); do
+            grep -qE 'SMOKE-TEST (PASSED|FAILED)|BOOT-TEST EXIT|Failed to create backend OpenGL' client.log && break
             sleep 2
           done
-          for i in $(seq 1 30); do grep -q 'BOOT-TEST EXIT' client.log && break; sleep 2; done
+          for i in $(seq 1 15); do grep -q 'BOOT-TEST EXIT' client.log && break; sleep 2; done
           pkill -TERM -f 'net.neoforged.devlaunch.Main' || true
           sleep 3
           grep -E 'SMOKE-TEST|/(ERROR|WARN)\]|Exception|Caused by' client.log | head -80 || true
