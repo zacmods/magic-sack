@@ -75,13 +75,6 @@ public final class SackStorage {
 		this.onChange = onChange;
 	}
 
-	/** Adds everything from {@code other} (used to move an old-style stash over). Nothing is lost. */
-	void mergeFrom(SackStorage other) {
-		for (Entry e : other.entries) {
-			addLoaded(e.template, e.count);
-		}
-	}
-
 	/** Bumped on every change, so open screens know when to resync. */
 	public long revision() {
 		return revision;

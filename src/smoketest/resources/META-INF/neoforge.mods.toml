@@ -1,0 +1,8 @@
+license="MIT"
+
+[[mods]]
+modId="magicsack_smoketest"
+version="1.0.0"
+displayName="Magic Sack smoke test"
+authors="ZacMods"
+description='''Development only. Not part of the released mod.'''

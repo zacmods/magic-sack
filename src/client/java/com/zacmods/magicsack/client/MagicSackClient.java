@@ -1,21 +1,30 @@
 package com.zacmods.magicsack.client;
 
-import net.minecraft.client.gui.screens.MenuScreens;
-
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 
 import com.zacmods.magicsack.MagicSack;
 import com.zacmods.magicsack.SackMenu;
 import com.zacmods.magicsack.network.SackSyncPayload;
 
-public class MagicSackClient implements ClientModInitializer {
-	@Override
-	public void onInitializeClient() {
-		MenuScreens.register(MagicSack.SACK_MENU, SackScreen::new);
+/** Client-only setup. Never loaded on a dedicated server. */
+@Mod(value = MagicSack.MOD_ID, dist = Dist.CLIENT)
+public class MagicSackClient {
+	public MagicSackClient(IEventBus modBus) {
+		modBus.addListener(MagicSackClient::registerScreens);
+		modBus.addListener(MagicSackClient::registerPayloadHandlers);
+	}
 
-		ClientPlayNetworking.registerGlobalReceiver(SackSyncPayload.TYPE, (payload, context) -> {
-			if (context.player() != null && context.player().containerMenu instanceof SackMenu menu) {
+	private static void registerScreens(RegisterMenuScreensEvent event) {
+		event.register(MagicSack.SACK_MENU.get(), SackScreen::new);
+	}
+
+	private static void registerPayloadHandlers(RegisterClientPayloadHandlersEvent event) {
+		event.register(SackSyncPayload.TYPE, (payload, context) -> {
+			if (context.player().containerMenu instanceof SackMenu menu) {
 				menu.applySync(payload);
 			}
 		});
