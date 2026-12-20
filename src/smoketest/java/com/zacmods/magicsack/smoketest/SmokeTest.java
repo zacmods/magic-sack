@@ -53,6 +53,11 @@ public class SmokeTest {
 	}
 
 	@SubscribeEvent
+	static void onScreen(ScreenEvent.Opening event) {
+		LOGGER.info("SMOKE-TEST screen: {}", event.getNewScreen() == null ? "none" : event.getNewScreen().getClass().getSimpleName());
+	}
+
+	@SubscribeEvent
 	static void onTick(ClientTickEvent.Post event) {
 		Minecraft mc = Minecraft.getInstance();
 		if (finished || mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) {
