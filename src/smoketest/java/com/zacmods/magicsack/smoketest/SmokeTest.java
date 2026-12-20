@@ -31,7 +31,8 @@ import com.zacmods.magicsack.network.SackActionPayload;
 
 /**
  * Development only: joins a world, opens a Magic Sack and uses it, checking each step, then quits.
- * The "Boot test" workflow looks for SMOKE-TEST PASSED in the log.
+ * The "Boot test" workflow looks for SMOKE-TEST PASSED in the log. It starts the game a second time with
+ * SACK_TEST_SESSION=second, which only checks that the stash from the first session was saved.
  */
 @Mod(value = SmokeTest.MOD_ID, dist = Dist.CLIENT)
 @EventBusSubscriber(modid = SmokeTest.MOD_ID, value = Dist.CLIENT)
@@ -40,7 +41,9 @@ public class SmokeTest {
 	private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 	private static final int STEP_TIMEOUT = 1200;
 
-	private static int step = 0;
+	private static final boolean SECOND_SESSION = "second".equals(System.getenv("SACK_TEST_SESSION"));
+
+	private static int step = SECOND_SESSION ? 10 : 0;
 	private static int ticks = 0;
 	private static int framesDrawn = 0;
 	private static boolean finished = false;
@@ -83,7 +86,7 @@ public class SmokeTest {
 						inventory.setItem(11, new ItemStack(Items.ENDER_PEARL, 2));
 					});
 				}
-				next(() -> mc.player.getInventory().getItem(0).is(MagicSack.MAGIC_SACK.get()), "joined the world and got a sack");
+				next(() -> ticks > 100 && count(mc, Items.COBBLESTONE) == 64 && mc.player.getInventory().getItem(0).is(MagicSack.MAGIC_SACK.get()), "joined the world and got a sack");
 			}
 			case 1 -> openThen(mc, () -> framesDrawn > 5, "opened the sack and drew its screen");
 			case 2 -> {
@@ -115,6 +118,8 @@ public class SmokeTest {
 				next(() -> ticks > 20 && menu(mc) == null, "closed the sack");
 			}
 			case 6 -> openThen(mc, () -> menu(mc).clientEntries.size() == 2 && menu(mc).clientUsed == 72, "reopened it and everything was still there");
+			case 10 -> openThen(mc, () -> ticks > 100 && menu(mc).clientEntries.size() == 2 && menu(mc).clientUsed == 72
+					&& menu(mc).clientCapacity == SackStorage.UNLIMITED && count(mc, Items.DIAMOND) == 10, "the stash survived restarting the game");
 			default -> {
 				LOGGER.info("SMOKE-TEST PASSED");
 				finished = true;
