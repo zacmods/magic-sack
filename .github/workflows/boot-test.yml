@@ -56,44 +56,35 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           DISPLAY: ':99'
+          # Minecraft 26.4 can't open a window on a virtual display without this.
+          SDL_VIDEO_FORCE_EGL: '1'
         run: |
           mkdir -p run/saves
           mv run/world run/saves/world
           printf "onboardAccessibility:false\nnarrator:0\nsoundCategory_master:0.0\npreferredGraphicsBackend:opengl\npauseOnLostFocus:false\ntutorialStep:none\nrenderDistance:2\n" > run/options.txt
           # NeoForge's early loading window asks for an sRGB display, which a virtual one doesn't have.
           mkdir -p run/config && echo 'earlyWindowControl = false' > run/config/fml.toml
-          ls; cat run/options.txt
-          cp run/options.txt options.keep
-          try() {
-            name="$1"; depth="$2"; shift 2
-            pkill Xvfb || true; sleep 2
-            cp options.keep run/options.txt
-            Xvfb :99 -screen 0 1280x720x$depth +extension GLX > xvfb.log 2>&1 &
-            sleep 3
-            (env "$@" timeout -k 30 900 ./gradlew runSmokeTest -Pneo_version=${{ matrix.neo }} --console=plain > client.log 2>&1; echo "BOOT-TEST EXIT $?" >> client.log) &
-            for i in $(seq 1 200); do
+          Xvfb :99 -screen 0 1280x720x24 > xvfb.log 2>&1 &
+          sleep 2
+          # Two sessions: use the sack and quit normally, then start the game again and check the stash is still there.
+          for session in first second; do
+            (SACK_TEST_SESSION=$session timeout -k 30 900 ./gradlew runSmokeTest -Pneo_version=${{ matrix.neo }} --console=plain > client.log 2>&1; echo "BOOT-TEST EXIT $?" >> client.log) &
+            for i in $(seq 1 300); do
               grep -qE 'SMOKE-TEST (PASSED|FAILED)|BOOT-TEST EXIT|Failed to create backend OpenGL' client.log && break
               sleep 2
             done
-            why=$(grep -hE -A1 'Failed to create backend' client.log | grep Creation | tr '\n' ';')
-            echo "::notice title=display $name::${why:-window opened} $(grep -o 'SMOKE-TEST [PF].*' client.log)"
-            [ -z "$why" ] && return 0
+            # Let it save and close by itself.
+            for i in $(seq 1 60); do grep -q 'BOOT-TEST EXIT' client.log && break; sleep 2; done
+            CLEAN=1; grep -q 'BOOT-TEST EXIT 0' client.log || CLEAN=0
             pkill -TERM -f 'net.neoforged.devlaunch.Main' || true
-            for i in $(seq 1 30); do grep -q 'BOOT-TEST EXIT' client.log && break; sleep 1; done
-            return 1
-          }
-          Xvfb :98 -screen 0 1280x720x24 & sleep 3
-          echo "::notice title=glx::$(DISPLAY=:98 glxinfo 2>&1 | grep -E 'renderer|core profile version|direct rend' | tr '\n' ';') srgb=$(DISPLAY=:98 glxinfo -v 2>&1 | grep -iE 'srgb' | sort | uniq -c | tr '\n' ';')"
-          echo "::notice title=options::$(tr '\n' ';' < run/options.txt | cut -c1-600)"
-          try egl 24 SDL_VIDEO_FORCE_EGL=1 || try egl-hint2 24 SDL_VIDEO_X11_FORCE_EGL=1 || try fb32 24+32 A=1 || try gles 24 SDL_VIDEO_FORCE_EGL=1 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=softpipe || true
-          for i in $(seq 1 15); do grep -q 'BOOT-TEST EXIT' client.log && break; sleep 2; done
-          pkill -TERM -f 'net.neoforged.devlaunch.Main' || true
-          sleep 3
-          grep -E 'SMOKE-TEST|/(ERROR|WARN)\]|Exception|Caused by' client.log | head -80 || true
-          grep -q 'SMOKE-TEST PASSED' client.log || { echo "The sack didn't work in the client"; exit 1; }
-          if grep -E '/(ERROR|WARN)\]' client.log | grep -F magicsack | grep -qiE "fail|couldn|error|invalid|unknown|missing"; then echo "The game reported a problem with the mod's assets"; exit 1; fi
+            sleep 3
+            grep -E 'SMOKE-TEST|/(ERROR|WARN)\]|Exception|Caused by' client.log | head -80 || true
+            grep -q 'SMOKE-TEST PASSED' client.log || { echo "The sack didn't work in the $session session"; exit 1; }
+            [ "$CLEAN" = 1 ] || { echo "The game didn't close normally after the $session session"; exit 1; }
+            if grep -E '/(ERROR|WARN)\]' client.log | grep -F magicsack | grep -qiE "fail|couldn|error|invalid|unknown|missing"; then echo "The game reported a problem with the mod's assets"; exit 1; fi
+            echo "::notice title=NeoForge ${{ matrix.neo }}, $session session::$(grep -oE 'SMOKE-TEST (ok|PASSED).*' client.log | tr '\n' ';')"
+          done
           find run/saves/world -path '*magicsack*' -name '*stashes*' | grep . || { echo "The stash file was not saved"; exit 1; }
-          echo "::notice title=NeoForge ${{ matrix.neo }}::$(grep -o 'SMOKE-TEST.*' client.log | tr '\n' ';')"
       - name: Show what went wrong
         if: failure()
         run: for f in compile.log server.log client.log; do [ -f $f ] && bash .github/report.sh $f; done
