@@ -84,9 +84,14 @@ public class SackMenu extends AbstractContainerMenu {
 		this.sackSlot = sackSlot;
 		this.storage = storage;
 
-		// Vanilla's standard layout (3 rows, then the hotbar 58 px below them). Since 26.4 it also tags
-		// the slots with their inventory sections for keyboard navigation.
-		addStandardInventorySlots(inventory, INV_X, INV_Y);
+		for (int row = 0; row < 3; row++) {
+			for (int col = 0; col < 9; col++) {
+				addSlot(new Slot(inventory, 9 + row * 9 + col, INV_X + col * 18, INV_Y + row * 18));
+			}
+		}
+		for (int col = 0; col < 9; col++) {
+			addSlot(new Slot(inventory, col, INV_X + col * 18, HOTBAR_Y));
+		}
 	}
 
 	public int getSackSlot() {
