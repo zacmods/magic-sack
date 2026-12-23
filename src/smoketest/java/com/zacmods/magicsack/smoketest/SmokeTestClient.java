@@ -58,16 +58,14 @@ final class SmokeTestClient {
 
 	static void onScreen(ScreenEvent.Opening event) {
 		LOGGER.info("SMOKE-TEST screen: {}", event.getNewScreen() == null ? "none" : event.getNewScreen().getClass().getSimpleName());
-		if (event.getNewScreen() != null && event.getNewScreen().getClass().getSimpleName().equals("BackupConfirmScreen") && !finished) {
-			// Nobody is there to answer it, so stop now instead of waiting for the time limit.
-			LOGGER.error("SMOKE-TEST FAILED: the game asked whether to back up the world before loading it");
-			finished = true;
-			Minecraft.getInstance().stop();
-		}
 	}
 
 	static void onTick(TickEvent.ClientTickEvent.Post event) {
 		Minecraft mc = Minecraft.getInstance();
+		if (!finished && mc.screen != null && mc.screen.getClass().getSimpleName().equals("BackupConfirmScreen")) {
+			answerBackupPrompt(mc);
+			return;
+		}
 		if (finished || mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) {
 			return;
 		}
@@ -130,6 +128,32 @@ final class SmokeTestClient {
 				finished = true;
 				mc.stop();
 			}
+		}
+	}
+
+	/**
+	 * Mods that add data (like the Bottomless enchantment) make Minecraft call a world "experimental". Forge then asks,
+	 * once per world, whether to back it up before loading it. Answer the way a player would: load it without a backup.
+	 */
+	private static void answerBackupPrompt(Minecraft mc) {
+		LOGGER.info("SMOKE-TEST answering the experimental-world prompt: load without a backup");
+		try {
+			for (Class<?> type = mc.screen.getClass(); type != null; type = type.getSuperclass()) {
+				for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+					if (field.getType().isInterface() && field.getType().getSimpleName().equals("Listener")) {
+						field.setAccessible(true);
+						Object listener = field.get(mc.screen);
+						java.lang.reflect.Method proceed = field.getType().getMethod("proceed", boolean.class, boolean.class);
+						proceed.invoke(listener, false, false);
+						return;
+					}
+				}
+			}
+			throw new IllegalStateException("no Listener field");
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			LOGGER.error("SMOKE-TEST FAILED: couldn't answer the backup prompt", e);
+			finished = true;
+			mc.stop();
 		}
 	}
 
