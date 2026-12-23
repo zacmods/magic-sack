@@ -32,5 +32,5 @@ jobs:
       - name: Upload the mod jar
         uses: actions/upload-artifact@v7
         with:
-          name: magic-sack-forge-26.2
+          name: magic-sack-forge-26.1
           path: build/libs/*.jar

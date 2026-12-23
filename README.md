@@ -1,6 +1,6 @@
 # Magic Sack
 
-A Forge mod for **Minecraft 26.2** that turns a bundle into a doorway to your own personal stash.
+A Forge mod for **Minecraft 26.1, 26.1.1 or 26.1.2** that turns a bundle into a doorway to your own personal stash.
 
 ## How it works
 
@@ -65,13 +65,14 @@ The stash file is the same in the Fabric, NeoForge and Forge versions of the mod
 ## Building the mod with GitHub
 
 Every upload to this branch builds the mod. Open the **Actions** tab, click the newest
-**Build Magic Sack** run for the `forge-26.2` branch, and download **magic-sack-forge-26.2** under
-**Artifacts**. It's a zip containing `magic-sack-forge-1.0.0+26.2.jar`.
+**Build Magic Sack** run for the `forge-26.1` branch, and download **magic-sack-forge-26.1** under
+**Artifacts**. It's a zip containing `magic-sack-forge-1.0.0+26.1.jar`.
 
 ## Installing
 
-1. Make (or open) a profile for **Minecraft 26.2** with the **Forge** loader (65.1.10 or newer).
-2. Put `magic-sack-forge-1.0.0+26.2.jar` in the profile's `mods` folder. No other mods are needed.
+1. Make (or open) a profile for **Minecraft 26.1, 26.1.1 or 26.1.2** with the **Forge** loader for that version
+   (62.0.9 or newer for 26.1, 63.0.2 or newer for 26.1.1, 64.1.8 or newer for 26.1.2).
+2. Put `magic-sack-forge-1.0.0+26.1.jar` in the profile's `mods` folder. No other mods are needed.
 3. Launch. Look for the Magic Sack in the **Tools & Utilities** creative tab, or craft one.
 
 For multiplayer, the server and every player need the mod.
