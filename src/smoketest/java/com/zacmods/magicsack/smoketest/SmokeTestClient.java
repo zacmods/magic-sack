@@ -40,6 +40,8 @@ final class SmokeTestClient {
 	private static int ticks = 0;
 	private static int framesDrawn = 0;
 	private static boolean finished = false;
+	/** Forge's "back up this world?" prompt, once it opens. */
+	private static Object backupPrompt = null;
 
 	private SmokeTestClient() {
 	}
@@ -58,12 +60,17 @@ final class SmokeTestClient {
 
 	static void onScreen(ScreenEvent.Opening event) {
 		LOGGER.info("SMOKE-TEST screen: {}", event.getNewScreen() == null ? "none" : event.getNewScreen().getClass().getSimpleName());
+		if (event.getNewScreen() != null && event.getNewScreen().getClass().getSimpleName().equals("BackupConfirmScreen")) {
+			backupPrompt = event.getNewScreen();
+		}
 	}
 
 	static void onTick(TickEvent.ClientTickEvent.Post event) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!finished && mc.screen != null && mc.screen.getClass().getSimpleName().equals("BackupConfirmScreen")) {
-			answerBackupPrompt(mc);
+		if (!finished && backupPrompt != null) {
+			Object prompt = backupPrompt;
+			backupPrompt = null;
+			answerBackupPrompt(mc, prompt);
 			return;
 		}
 		if (finished || mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) {
@@ -135,14 +142,14 @@ final class SmokeTestClient {
 	 * Mods that add data (like the Bottomless enchantment) make Minecraft call a world "experimental". Forge then asks,
 	 * once per world, whether to back it up before loading it. Answer the way a player would: load it without a backup.
 	 */
-	private static void answerBackupPrompt(Minecraft mc) {
+	private static void answerBackupPrompt(Minecraft mc, Object prompt) {
 		LOGGER.info("SMOKE-TEST answering the experimental-world prompt: load without a backup");
 		try {
-			for (Class<?> type = mc.screen.getClass(); type != null; type = type.getSuperclass()) {
+			for (Class<?> type = prompt.getClass(); type != null; type = type.getSuperclass()) {
 				for (java.lang.reflect.Field field : type.getDeclaredFields()) {
 					if (field.getType().isInterface() && field.getType().getSimpleName().equals("Listener")) {
 						field.setAccessible(true);
-						Object listener = field.get(mc.screen);
+						Object listener = field.get(prompt);
 						java.lang.reflect.Method proceed = field.getType().getMethod("proceed", boolean.class, boolean.class);
 						proceed.invoke(listener, false, false);
 						return;
