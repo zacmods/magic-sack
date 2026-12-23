@@ -20,8 +20,7 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-import net.neoforged.neoforge.network.PacketDistributor;
-
+import com.zacmods.magicsack.network.SackNetwork;
 import com.zacmods.magicsack.network.SackSyncPayload;
 
 /**
@@ -43,8 +42,8 @@ public class SackMenu extends AbstractContainerMenu {
 
 	/** Updates per packet when syncing; keeps each packet a sensible size. */
 	private static final int SYNC_CHUNK = 256;
-	/** Rough bytes per packet when syncing; far below Minecraft's packet limit. */
-	private static final long SYNC_BYTES = 1024L * 1024L;
+	/** Rough bytes per packet when syncing; well below Minecraft's 1 MB limit for a server-to-client message. */
+	private static final long SYNC_BYTES = 512L * 1024L;
 
 	private final Inventory playerInventory;
 	private final int sackSlot;
@@ -254,7 +253,7 @@ public class SackMenu extends AbstractContainerMenu {
 
 		long used = storage.usedWeight();
 		if (updates.isEmpty()) {
-			PacketDistributor.sendToPlayer(player, new SackSyncPayload(reset, used, capacity, List.of()));
+			SackNetwork.sendToPlayer(player, new SackSyncPayload(reset, used, capacity, List.of()));
 			return;
 		}
 
@@ -274,7 +273,7 @@ public class SackMenu extends AbstractContainerMenu {
 					size += scratch.readableBytes();
 				}
 				if (!batch.isEmpty() && (batch.size() >= SYNC_CHUNK || batchBytes + size > SYNC_BYTES)) {
-					PacketDistributor.sendToPlayer(player, new SackSyncPayload(reset && first, used, capacity, List.copyOf(batch)));
+					SackNetwork.sendToPlayer(player, new SackSyncPayload(reset && first, used, capacity, List.copyOf(batch)));
 					first = false;
 					batch.clear();
 					batchBytes = 0;
@@ -282,7 +281,7 @@ public class SackMenu extends AbstractContainerMenu {
 				batch.add(update);
 				batchBytes += size;
 			}
-			PacketDistributor.sendToPlayer(player, new SackSyncPayload(reset && first, used, capacity, List.copyOf(batch)));
+			SackNetwork.sendToPlayer(player, new SackSyncPayload(reset && first, used, capacity, List.copyOf(batch)));
 		} finally {
 			scratch.release();
 		}

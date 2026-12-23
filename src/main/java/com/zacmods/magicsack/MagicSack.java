@@ -10,22 +10,24 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.eventbus.api.bus.BusGroup;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
-import com.zacmods.magicsack.network.SackActionPayload;
-import com.zacmods.magicsack.network.SackSyncPayload;
+import com.zacmods.magicsack.client.MagicSackClient;
+import com.zacmods.magicsack.network.SackNetwork;
 
 /**
  * Magic Sack: a bundle linked to a personal, per-player storage.
@@ -42,47 +44,41 @@ public class MagicSack {
 	public static final String MOD_ID = "magicsack";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-	private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
-	private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD_ID);
+	private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
+	private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, MOD_ID);
 
-	public static final DeferredItem<MagicSackItem> MAGIC_SACK =
-			ITEMS.registerItem("magic_sack", MagicSackItem::new, properties -> properties.stacksTo(1));
+	public static final RegistryObject<MagicSackItem> MAGIC_SACK = ITEMS.register("magic_sack",
+			() -> new MagicSackItem(new Item.Properties().stacksTo(1).setId(ITEMS.key("magic_sack"))));
 
 	/** The data-driven enchantment defined in data/magicsack/enchantment/bottomless.json. */
 	public static final ResourceKey<Enchantment> BOTTOMLESS = ResourceKey.create(Registries.ENCHANTMENT, id("bottomless"));
 
 	/** The sack screen. The extra data sent to the client is the inventory slot the sack is in. */
-	public static final DeferredHolder<MenuType<?>, MenuType<SackMenu>> SACK_MENU = MENUS.register("sack",
-			() -> IMenuTypeExtension.create((containerId, inventory, data) -> new SackMenu(containerId, inventory, data.readVarInt())));
+	public static final RegistryObject<MenuType<SackMenu>> SACK_MENU = MENUS.register("sack",
+			() -> IForgeMenuType.create((containerId, inventory, data) -> new SackMenu(containerId, inventory, data == null ? 0 : data.readVarInt())));
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 
-	public MagicSack(IEventBus modBus) {
+	public MagicSack(FMLJavaModLoadingContext context) {
+		BusGroup modBus = context.getModBusGroup();
 		ITEMS.register(modBus);
 		MENUS.register(modBus);
-		modBus.addListener(MagicSack::registerPayloads);
-		modBus.addListener(MagicSack::addToCreativeTab);
+		SackNetwork.init();
+		BuildCreativeModeTabContentsEvent.BUS.addListener(MagicSack::addToCreativeTab);
+
+		// Client-only setup. The client classes are never loaded on a dedicated server.
+		if (FMLEnvironment.dist == Dist.CLIENT) {
+			MagicSackClient.init(modBus);
+		}
 
 		LOGGER.info("Magic Sack loaded");
 	}
 
-	private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-		PayloadRegistrar registrar = event.registrar("1");
-		// Server -> client: sack contents. Handled in MagicSackClient. NeoForge splits oversized packets itself.
-		registrar.playToClient(SackSyncPayload.TYPE, SackSyncPayload.CODEC);
-		// Client -> server: clicks in the sack panel. Runs on the server's main thread.
-		registrar.playToServer(SackActionPayload.TYPE, SackActionPayload.CODEC, (payload, context) -> {
-			if (context.player().containerMenu instanceof SackMenu menu) {
-				menu.handleAction(payload.action(), payload.entryId());
-			}
-		});
-	}
-
 	private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
 		if (event.getTabKey().equals(CreativeModeTabs.TOOLS_AND_UTILITIES)) {
-			event.accept(MAGIC_SACK.get());
+			event.accept(MAGIC_SACK);
 		}
 	}
 

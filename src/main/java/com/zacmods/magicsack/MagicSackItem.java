@@ -1,6 +1,5 @@
 package com.zacmods.magicsack;
 
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -27,6 +26,7 @@ public class MagicSackItem extends Item {
 					? player.getInventory().getSelectedSlot()
 					: Inventory.SLOT_OFFHAND;
 
+			// The extra data tells the client which inventory slot the sack is in.
 			serverPlayer.openMenu(new MenuProvider() {
 				@Override
 				public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player menuPlayer) {
@@ -37,13 +37,7 @@ public class MagicSackItem extends Item {
 				public Component getDisplayName() {
 					return stack.getHoverName();
 				}
-
-				/** Tells the client which inventory slot the sack is in. */
-				@Override
-				public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
-					buffer.writeVarInt(sackSlot);
-				}
-			});
+			}, buffer -> buffer.writeVarInt(sackSlot));
 		}
 
 		return InteractionResult.SUCCESS;

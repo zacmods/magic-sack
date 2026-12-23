@@ -1,6 +1,6 @@
 # Magic Sack
 
-A NeoForge mod for **Minecraft 26.4 or 26.4.1** that turns a bundle into a doorway to your own personal stash.
+A Forge mod for **Minecraft 26.4 or 26.4.1** that turns a bundle into a doorway to your own personal stash.
 
 ## How it works
 
@@ -60,19 +60,19 @@ player data. If you remove the mod, Minecraft leaves that file alone, so your st
 Magic Sack again and everything is back. (While the mod is removed, the stash can't be reached, and any
 Magic Sack items in inventories disappear. Craft a new sack after reinstalling.)
 
-The stash file is the same in the Fabric and NeoForge versions of the mod.
+The stash file is the same in the Fabric, NeoForge and Forge versions of the mod.
 
 ## Building the mod with GitHub
 
 Every upload to this branch builds the mod. Open the **Actions** tab, click the newest
-**Build Magic Sack** run for the `neoforge-26.4` branch, and download **magic-sack-neoforge-26.4** under
-**Artifacts**. It's a zip containing `magic-sack-neoforge-1.0.0+26.4.jar`.
+**Build Magic Sack** run for the `forge-26.4` branch, and download **magic-sack-forge-26.4** under
+**Artifacts**. It's a zip containing `magic-sack-forge-1.0.0+26.4.jar`.
 
 ## Installing
 
-1. Make (or open) a profile for **Minecraft 26.4 or 26.4.1** with the **NeoForge** loader (26.4.0.34-beta or newer).
-   NeoForge for 26.4 is still in **beta**, so use the newest build.
-2. Put `magic-sack-neoforge-1.0.0+26.4.jar` in the profile's `mods` folder. No other mods are needed.
+1. Make (or open) a profile for **Minecraft 26.4 or 26.4.1** with the **Forge** loader (67.0.0 or newer for 26.4,
+   68.0.0 or newer for 26.4.1). Use the newest Forge build for your Minecraft version.
+2. Put `magic-sack-forge-1.0.0+26.4.jar` in the profile's `mods` folder. No other mods are needed.
 3. Launch. Look for the Magic Sack in the **Tools & Utilities** creative tab, or craft one.
 
 For multiplayer, the server and every player need the mod.
@@ -83,10 +83,10 @@ For multiplayer, the server and every player need the mod.
 - **Recipe:** `src/main/resources/data/magicsack/recipe/magic_sack.json`.
 - **Where Bottomless books appear:** the files in `src/main/resources/data/minecraft/tags/enchantment/`.
   Add `"magicsack:bottomless"` to `in_enchanting_table.json` to make it appear on enchanting tables too.
-- **Name/author shown in the mod list:** `src/main/resources/META-INF/neoforge.mods.toml`.
+- **Name/author shown in the mod list:** `src/main/resources/META-INF/mods.toml`.
 
 
 ## Minecraft versions
 
-Each NeoForge version has its own branch: `neoforge-26.1`, `neoforge-26.2`, `neoforge-26.3` and `neoforge-26.4`.
-The Fabric versions are on `26.1`, `26.2`, `26.3` and `main`.
+Each Forge version has its own branch: `forge-26.1`, `forge-26.2`, `forge-26.3` and `forge-26.4`.
+The NeoForge versions are on `neoforge-26.1` to `neoforge-26.4`, and the Fabric versions on `26.1`, `26.2`, `26.3` and `main`.

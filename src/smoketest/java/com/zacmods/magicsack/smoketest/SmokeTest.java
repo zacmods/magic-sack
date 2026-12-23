@@ -15,27 +15,23 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import com.zacmods.magicsack.MagicSack;
 import com.zacmods.magicsack.SackMenu;
 import com.zacmods.magicsack.SackStorage;
 import com.zacmods.magicsack.client.SackScreen;
 import com.zacmods.magicsack.network.SackActionPayload;
+import com.zacmods.magicsack.network.SackNetwork;
 
 /**
  * Development only: joins a world, opens a Magic Sack and uses it, checking each step, then quits.
  * The "Boot test" workflow looks for SMOKE-TEST PASSED in the log. It starts the game a second time with
  * SACK_TEST_SESSION=second, which only checks that the stash from the first session was saved.
  */
-@Mod(value = SmokeTest.MOD_ID, dist = Dist.CLIENT)
-@EventBusSubscriber(modid = SmokeTest.MOD_ID, value = Dist.CLIENT)
+@Mod(SmokeTest.MOD_ID)
 public class SmokeTest {
 	public static final String MOD_ID = "magicsack_smoketest";
 	private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
@@ -48,20 +44,24 @@ public class SmokeTest {
 	private static int framesDrawn = 0;
 	private static boolean finished = false;
 
-	@SubscribeEvent
+	public SmokeTest() {
+		// Only ever started as a client (see the runSmoketestClient task).
+		ScreenEvent.Render.Post.BUS.addListener(SmokeTest::onRender);
+		ScreenEvent.Opening.BUS.addListener(SmokeTest::onScreen);
+		TickEvent.ClientTickEvent.Post.BUS.addListener(SmokeTest::onTick);
+	}
+
 	static void onRender(ScreenEvent.Render.Post event) {
 		if (event.getScreen() instanceof SackScreen) {
 			framesDrawn++;
 		}
 	}
 
-	@SubscribeEvent
 	static void onScreen(ScreenEvent.Opening event) {
 		LOGGER.info("SMOKE-TEST screen: {}", event.getNewScreen() == null ? "none" : event.getNewScreen().getClass().getSimpleName());
 	}
 
-	@SubscribeEvent
-	static void onTick(ClientTickEvent.Post event) {
+	static void onTick(TickEvent.ClientTickEvent.Post event) {
 		Minecraft mc = Minecraft.getInstance();
 		if (finished || mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) {
 			return;
@@ -161,7 +161,7 @@ public class SmokeTest {
 	}
 
 	private static void send(int action, int entryId) {
-		ClientPacketDistributor.sendToServer(new SackActionPayload(action, entryId));
+		SackNetwork.sendToServer(new SackActionPayload(action, entryId));
 	}
 
 	private static void onServer(Minecraft mc, java.util.function.Consumer<ServerPlayer> work) {

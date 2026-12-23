@@ -1,4 +1,4 @@
-# Builds the NeoForge version of the mod on GitHub's computers every time you upload a change,
+# Builds the Forge version of the mod on GitHub's computers every time you upload a change,
 # or when you press "Run workflow" on the Actions tab.
 # The finished .jar appears under "Artifacts" on the run's page.
 
@@ -32,5 +32,5 @@ jobs:
       - name: Upload the mod jar
         uses: actions/upload-artifact@v7
         with:
-          name: magic-sack-neoforge-26.4
+          name: magic-sack-forge-26.4
           path: build/libs/*.jar

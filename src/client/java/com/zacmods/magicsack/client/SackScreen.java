@@ -21,11 +21,10 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
 
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-
 import com.zacmods.magicsack.SackMenu;
 import com.zacmods.magicsack.SackStorage;
 import com.zacmods.magicsack.network.SackActionPayload;
+import com.zacmods.magicsack.network.SackNetwork;
 
 /**
  * Your inventory on the left, the sack on the right: a scrollable, searchable grid of
@@ -122,7 +121,7 @@ public class SackScreen extends AbstractContainerScreen<SackMenu> {
 	}
 
 	private void send(int action, int entryId) {
-		ClientPacketDistributor.sendToServer(new SackActionPayload(action, entryId));
+		SackNetwork.sendToServer(new SackActionPayload(action, entryId));
 	}
 
 	// ---- List building ----

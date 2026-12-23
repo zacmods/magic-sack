@@ -1,31 +1,38 @@
 package com.zacmods.magicsack.client;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
-import net.neoforged.neoforge.client.registries.DependentDeferredRegister;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
+
+import net.minecraftforge.eventbus.api.bus.BusGroup;
+import net.minecraftforge.registries.DeferredRegister;
 
 import com.zacmods.magicsack.MagicSack;
 import com.zacmods.magicsack.SackMenu;
 import com.zacmods.magicsack.network.SackSyncPayload;
 
 /** Client-only setup. Never loaded on a dedicated server. */
-@Mod(value = MagicSack.MOD_ID, dist = Dist.CLIENT)
-public class MagicSackClient {
-	public MagicSackClient(IEventBus modBus) {
-		// Since 26.4, menu screens live in a registry.
-		DependentDeferredRegister.MenuScreen screens = DependentDeferredRegister.createMenuScreens(MagicSack.MOD_ID);
-		screens.registerScreen(MagicSack.SACK_MENU, SackScreen::new);
-		screens.register(modBus);
-		modBus.addListener(MagicSackClient::registerPayloadHandlers);
+public final class MagicSackClient {
+	// Since 26.4, menu screens live in a registry, under the same name as their menu.
+	private static final DeferredRegister<MenuScreens.ScreenConstructor<?, ?>> SCREENS =
+			DeferredRegister.create(ClientRegistries.MENU_SCREEN, MagicSack.MOD_ID);
+
+	static {
+		SCREENS.register("sack", () -> (MenuScreens.ScreenConstructor<SackMenu, SackScreen>) SackScreen::new);
 	}
 
-	private static void registerPayloadHandlers(RegisterClientPayloadHandlersEvent event) {
-		event.register(SackSyncPayload.TYPE, (payload, context) -> {
-			if (context.player().containerMenu instanceof SackMenu menu) {
-				menu.applySync(payload);
-			}
-		});
+	private MagicSackClient() {
+	}
+
+	public static void init(BusGroup modBus) {
+		SCREENS.register(modBus);
+	}
+
+	/** Sack contents arrived from the server. */
+	public static void onSync(SackSyncPayload payload) {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.player != null && minecraft.player.containerMenu instanceof SackMenu menu) {
+			menu.applySync(payload);
+		}
 	}
 }
