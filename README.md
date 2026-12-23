@@ -76,6 +76,10 @@ Every upload to this branch builds the mod. Open the **Actions** tab, click the 
 
 For multiplayer, the server and every player need the mod.
 
+The first time you open an existing world with the mod, Forge asks whether to back the world up first. That's
+because Minecraft counts any mod-added data (here, the Bottomless enchantment) as "experimental". Either
+choice is fine, and Forge only asks once per world.
+
 ## Changing things
 
 - **Starting capacity:** `BASE_CAPACITY` in `src/main/java/com/zacmods/magicsack/SackStorage.java`.
