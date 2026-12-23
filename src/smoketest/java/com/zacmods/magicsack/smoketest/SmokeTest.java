@@ -15,9 +15,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import net.minecraft.client.gui.screens.worldselection.BackupConfirmScreen;
+
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 
 import com.zacmods.magicsack.MagicSack;
 import com.zacmods.magicsack.SackMenu;
@@ -45,7 +49,11 @@ public class SmokeTest {
 	private static boolean finished = false;
 
 	public SmokeTest() {
-		// Only ever started as a client (see the runSmoketestClient task).
+		// The boot test also loads this mod on its dedicated server (runSmoketestServer), so the world is saved with
+		// the same mods the client has. Otherwise Forge stops at a "back up this world?" screen. It does nothing there.
+		if (FMLEnvironment.dist != Dist.CLIENT) {
+			return;
+		}
 		ScreenEvent.Render.Post.BUS.addListener(SmokeTest::onRender);
 		ScreenEvent.Opening.BUS.addListener(SmokeTest::onScreen);
 		TickEvent.ClientTickEvent.Post.BUS.addListener(SmokeTest::onTick);
@@ -59,6 +67,12 @@ public class SmokeTest {
 
 	static void onScreen(ScreenEvent.Opening event) {
 		LOGGER.info("SMOKE-TEST screen: {}", event.getNewScreen() == null ? "none" : event.getNewScreen().getClass().getSimpleName());
+		if (event.getNewScreen() instanceof BackupConfirmScreen && !finished) {
+			// Nobody is there to answer it, so stop now instead of waiting for the time limit.
+			LOGGER.error("SMOKE-TEST FAILED: the game asked whether to back up the world before loading it");
+			finished = true;
+			Minecraft.getInstance().stop();
+		}
 	}
 
 	static void onTick(TickEvent.ClientTickEvent.Post event) {

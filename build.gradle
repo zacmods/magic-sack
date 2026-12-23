@@ -61,6 +61,8 @@ processResources {
 	def props = [
 		version: project.version,
 		forge_min: project.forge_min,
+		// Forge's mod loader is versioned by Forge's first number (67 for 67.0.8).
+		loader_min: project.forge_min.tokenize('.')[0],
 		minecraft_range: project.minecraft_range
 	]
 	inputs.properties props
