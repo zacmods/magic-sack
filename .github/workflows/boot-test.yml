@@ -73,6 +73,15 @@ jobs:
               grep -qE 'SMOKE-TEST (PASSED|FAILED)|BOOT-TEST EXIT|Failed to create backend OpenGL' client.log && break
               sleep 2
             done
+            # If it got stuck, show where: the game's last log lines and what its main threads are doing.
+            if ! grep -qE 'SMOKE-TEST (PASSED|FAILED)' client.log; then
+              echo "---- last game log lines ----"; grep -E '^\[[0-9:]+\]' client.log | tail -40 | cut -c1-300
+              for p in $(pgrep -i -f 'slime.?launcher'); do
+                jstack $p > threads.txt 2>&1 || true
+                echo "---- threads of $p ----"
+                grep -A25 -E '^"(Render thread|Server thread|main)"' threads.txt | cut -c1-200 | head -90
+              done
+            fi
             # Let it save and close by itself.
             for i in $(seq 1 60); do grep -q 'BOOT-TEST EXIT' client.log && break; sleep 2; done
             CLEAN=1; grep -q 'BOOT-TEST EXIT 0' client.log || CLEAN=0
