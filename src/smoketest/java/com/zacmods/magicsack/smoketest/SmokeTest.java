@@ -15,8 +15,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import net.minecraft.client.gui.screens.worldselection.BackupConfirmScreen;
-
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
@@ -67,7 +65,7 @@ public class SmokeTest {
 
 	static void onScreen(ScreenEvent.Opening event) {
 		LOGGER.info("SMOKE-TEST screen: {}", event.getNewScreen() == null ? "none" : event.getNewScreen().getClass().getSimpleName());
-		if (event.getNewScreen() instanceof BackupConfirmScreen && !finished) {
+		if (event.getNewScreen() != null && event.getNewScreen().getClass().getSimpleName().equals("BackupConfirmScreen") && !finished) {
 			// Nobody is there to answer it, so stop now instead of waiting for the time limit.
 			LOGGER.error("SMOKE-TEST FAILED: the game asked whether to back up the world before loading it");
 			finished = true;
